@@ -36,7 +36,7 @@
 const BRAND = "Btechnics IOT";
 // v1.51.0: bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.56.0";
+const BT_VERSION = "1.56.1";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -285,17 +285,34 @@ function patchSidebar() {
   for (const oud of sr.querySelectorAll(".bt-logos, .menu .bt-sidebar-text, .menu .bt-sidebar-customer-logo"))
     if (!oud.contains(logo)) oud.remove();
 
-  // v1.53.0: kleuren van de kop en de selectie (Variant B, keuze Matthias 13/11)
-  if (!sr.querySelector("style.bt-sb-style")) {
-    const st = document.createElement("style");
-    st.className = "bt-sb-style";
-    st.textContent =
-      ".menu{background-color:#04212B!important;border-bottom-color:#04212B!important;color:#fff!important}" +
-      ".menu ha-icon-button{color:#fff!important}" +
-      "ha-list-item-button.selected{box-shadow:inset 4px 0 0 #ED6928}" +
-      "ha-list-item-button.selected::before{background-color:#04212B!important;opacity:.08!important}";
-    sr.appendChild(st);
+  // v1.53.0: kleuren van de kop. v1.56.1: selectie volgens de stijlgids (Navigatie, 6/12/2026):
+  // actief item = pil (radius-pil) in petrol met witte tekst 700, gewone items zonder vlak in
+  // grijs 500, hoogte 40px, geen randje of streep naast het actieve item en geen schaduw.
+  // Het vlak staat op het item zelf; HA's eigen ::before-laag (tint 12%) gaat weg. HA's stijlen
+  // zijn adoptedStyleSheets en komen in de cascade na dit style-element, vandaar !important.
+  // Focus- en hoverlaag van HA (in het item zelf) krijgen dezelfde ronde vorm; bij toetsenbordfocus
+  // blijft de pil petrol (anders lichtgrijs met witte tekst).
+  // overflow visible: HA 2026.12 knipt het item af (overflow clip); met de ronde hoek viel de
+  // teller (badge) rechtsboven bij Instellingen en Meldingen in de ingeklapte zijbalk deels weg.
+  const SB_CSS =
+    ".menu{background-color:#04212B!important;border-bottom-color:#04212B!important;color:#fff!important}" +
+    ".menu ha-icon-button{color:#fff!important}" +
+    "ha-list-item-button{border-radius:999px!important;--ha-row-item-min-height:40px!important;--ha-list-item-focus-radius:999px;box-shadow:none!important;overflow:visible!important}" +
+    "ha-list-item-button::part(headline){color:#5D564E!important}" +
+    "ha-list-item-button ha-svg-icon[slot=start],ha-list-item-button ha-icon[slot=start]{color:#5D564E!important}" +
+    "ha-list-item-button .item-text{font-weight:500!important}" +
+    "ha-list-item-button.selected{background-color:#04212B!important;--ha-list-item-focus-background:#04212B;--ha-ripple-color:#fff}" +
+    "ha-list-item-button.selected::before{display:none!important}" +
+    "ha-list-item-button.selected::part(headline){color:#fff!important}" +
+    "ha-list-item-button.selected .item-text{color:#fff!important;font-weight:700!important}" +
+    "ha-list-item-button.selected ha-svg-icon[slot=start],ha-list-item-button.selected ha-icon[slot=start]{color:#fff!important}";
+  let sbSt = sr.querySelector("style.bt-sb-style");
+  if (!sbSt) {
+    sbSt = document.createElement("style");
+    sbSt.className = "bt-sb-style";
+    sr.appendChild(sbSt);
   }
+  if (sbSt.textContent !== SB_CSS) sbSt.textContent = SB_CSS;
   // v1.55.1: HA 2026.11 zet de rand van de zijbalk op .sidebar-shell in ha-drawer; over de petrol
   // kop gaf dat een lichte streep. Die rand weg, de lijn staat nu op ha-sidebar zelf.
   const drawerSR = mainSR.querySelector("ha-drawer")?.shadowRoot;
@@ -762,7 +779,11 @@ function patchProfile() {
 // van de bovenbalk; Instellingen zet zelf een lichte balk met donkere tekst, dus daar blijft
 // het donker.
 const SUBPAGE_CSS = 'ha-menu-button,ha-icon-button-arrow-prev,::slotted([slot="toolbar-icon"])' +
-  "{color:var(--app-header-text-color,var(--sidebar-icon-color))!important}";
+  "{color:var(--app-header-text-color,var(--sidebar-icon-color))!important}" +
+  // v1.56.1: tekstknoppen (ha-button plain, zoals "Toon trace") in de nu petrol kop kleuren zich
+  // binnen hun eigen shadow root met --wa-color-on-normal (brand = petrol): die variabele hier zetten.
+  '::slotted([slot="toolbar-icon"]){--wa-color-brand-on-normal:var(--app-header-text-color,#fff);' +
+  "--wa-color-neutral-on-normal:var(--app-header-text-color,#fff)}";
 function patchSubpages() {
   deepQuery(document, "hass-subpage").forEach(el => {
     const sr = el.shadowRoot;
@@ -770,6 +791,42 @@ function patchSubpages() {
       const st = document.createElement("style");
       st.className = "bt-subpage";
       st.textContent = SUBPAGE_CSS;
+      sr.appendChild(st);
+    }
+  });
+}
+
+// v1.56.1: koppen van Instellingen en Profiel petrol, net als de rest (keuze Matthias 9/12).
+// HA zet daar zelf --app-header-background-color op de zijbalkkleur (wit), als inline stijl op
+// ha-panel-config en ha-panel-profile (firstUpdated). Een regel met !important in de shadow root
+// van home-assistant-main wint van die inline stijl. hass-tabs-subpage kleurt zijn bovenbalk
+// rechtstreeks met --sidebar-background-color; daar krijgt enkel .toolbar petrol (de tabbalk
+// onderaan op de gsm blijft zoals hij is). Actief tabblad wit, andere tabbladen petrol-zacht.
+const PANEL_KOP_CSS =
+  "ha-panel-config,ha-panel-profile{--app-header-background-color:#04212B!important;" +
+  "--app-header-text-color:#fff!important;--app-header-border-bottom:none!important}";
+const TABS_KOP_CSS =
+  ".toolbar{background-color:#04212B!important;border-bottom-color:#04212B!important;color:#fff!important;" +
+  "--primary-color:#fff;--sidebar-text-color:#C9D6DA;--sidebar-icon-color:#fff;--secondary-text-color:#C9D6DA;" +
+  "--wa-color-brand-on-normal:#fff;--wa-color-neutral-on-normal:#fff}" +
+  ".toolbar .main-title{color:#fff!important}" +
+  ".toolbar #tabbar:not(.bottom-bar) a{color:#C9D6DA!important}" +
+  ".toolbar ha-menu-button,.toolbar ha-icon-button-arrow-prev{color:#fff!important}";
+function patchHeaders() {
+  const mainSR = document.querySelector("home-assistant")?.shadowRoot
+    ?.querySelector("home-assistant-main")?.shadowRoot;
+  if (mainSR && !mainSR.querySelector("style.bt-kop-style")) {
+    const st = document.createElement("style");
+    st.className = "bt-kop-style";
+    st.textContent = PANEL_KOP_CSS;
+    mainSR.appendChild(st);
+  }
+  deepQuery(document, "hass-tabs-subpage").forEach(el => {
+    const sr = el.shadowRoot;
+    if (sr && !sr.querySelector("style.bt-tabs-kop")) {
+      const st = document.createElement("style");
+      st.className = "bt-tabs-kop";
+      st.textContent = TABS_KOP_CSS;
       sr.appendChild(st);
     }
   });
@@ -788,6 +845,7 @@ function patchAllInner() {
   patchExternalLinks();
   patchColors();
   patchSubpages();
+  patchHeaders();  // v1.56.1
   patchTitle();
   deepReplaceText(document.body, "Home Assistant", BRAND);
   deepReplaceAttrs(document.body, "Home Assistant", BRAND);
