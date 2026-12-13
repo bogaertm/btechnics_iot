@@ -321,14 +321,37 @@ class BtechnicsBrandingConfigView(HomeAssistantView):
         return self.json({
             "login_text":        config.get("login_text", "Btechnics IOT"),
             "login_text_size":   config.get("login_text_size", 24),
-            "sidebar_text":      config.get("sidebar_text", "Btechnics IOT"),
-            "sidebar_text_size": config.get("sidebar_text_size", 16),
+            # v1.57.0: zijbalktekst niet meer publiek (audit 13/12, kan een naam of adres
+            # bevatten). Die komt via het websocket commando btechnics_branding/config.
             "zoom_desktop":      config.get("zoom_desktop", 80),
             "zoom_mobile":       config.get("zoom_mobile", 85),
             "zoom_breakpoint":   config.get("zoom_breakpoint", 870),
             "customer_logo":     customer_logo,
             "customer_logo_scale": config.get("customer_logo_scale", 100),
         })
+
+
+def _register_config_ws(hass) -> None:
+    """v1.57.0: btechnics_branding/config, enkel voor aangemelde gebruikers.
+
+    De publieke /api/btechnics_branding/config is nodig voor het aanmeldscherm (het
+    script draait daar voor de login). De zijbalk bestaat pas na de login, dus de
+    zijbalktekst gaat langs de websocket, die altijd aanmelding vraagt.
+    """
+    from homeassistant.components import websocket_api
+    from homeassistant.core import callback
+    import voluptuous as vol
+
+    @websocket_api.websocket_command({vol.Required("type"): "btechnics_branding/config"})
+    @callback
+    def _ws_config(hass_, connection, msg: dict) -> None:
+        config = _entry_options(hass_)
+        connection.send_result(msg["id"], {
+            "sidebar_text":      config.get("sidebar_text", "Btechnics IOT"),
+            "sidebar_text_size": config.get("sidebar_text_size", 16),
+        })
+
+    websocket_api.async_register_command(hass, _ws_config)
 
 
 def _patch_response(response, request_path: str, file_text: str | None = None):
@@ -740,7 +763,7 @@ def _health(hass) -> dict:
 # combinatie van HA en Btechnics IOT meldt dat alles werkt, is die versie
 # bevestigd. Latere probleemmeldingen van een enkel scherm op een bevestigde
 # versie worden genegeerd (enkel gelogd). Na een update begint het opnieuw.
-_BT_VERSION = "1.56.1"
+_BT_VERSION = "1.57.0"
 _HEALTH_STORE = f"{DOMAIN}.health"
 
 
@@ -916,6 +939,7 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
 
     hass.http.register_view(BtechnicsBrandingJsView())
     hass.http.register_view(BtechnicsBrandingConfigView(hass))
+    _register_config_ws(hass)  # v1.57.0
     hass.http.register_view(BtechnicsBrandingCustomerLogoView(hass))
     await _load_health(hass)
     hass.http.register_view(BtechnicsBrandingHealthView(hass))

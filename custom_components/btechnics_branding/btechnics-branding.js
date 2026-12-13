@@ -36,7 +36,7 @@
 const BRAND = "Btechnics IOT";
 // v1.51.0: bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.56.1";
+const BT_VERSION = "1.57.0";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -80,8 +80,6 @@ async function loadConfig() {
       const d = await r.json();
       BT.loginText   = d.login_text        || BT.loginText;
       BT.loginSize   = d.login_text_size   || BT.loginSize;
-      BT.sidebarText = d.sidebar_text      || BT.sidebarText;
-      BT.sidebarSize = d.sidebar_text_size || BT.sidebarSize;
       if (d.zoom_desktop)    BT.zoomDesktop    = d.zoom_desktop;
       if (d.zoom_mobile)     BT.zoomMobile     = d.zoom_mobile;
       if (d.zoom_breakpoint) BT.zoomBreakpoint = d.zoom_breakpoint;
@@ -249,6 +247,7 @@ function patchSidebar() {
   const sidebar = mainSR.querySelector("ha-drawer")?.querySelector("ha-sidebar");
   const sr      = sidebar?.shadowRoot;
   if (!sr) return;
+  loadSidebarConfig();  // v1.57.0
 
   const title = sr.querySelector(".title");
   if (!title) return;
@@ -583,6 +582,7 @@ function patchFavicon() {
 }
 
 function patchAll() {
+  loadSidebarConfig();  // v1.57.0: zo vroeg mogelijk, niet pas als de zijbalk er is
   lastPatch = Date.now();
   patching = true;
   try { patchAllInner(); } finally { patching = false; }
@@ -726,6 +726,27 @@ function loadRole() {
       btRole = { role: null, zijbalk_vast: false, uid: hass.user.id }; btRoleAt = Date.now();
     })
     .finally(() => { btRoleBusy = false; });
+}
+// v1.57.0: de zijbalktekst komt niet meer uit de publieke config (audit 13/12), maar
+// via de websocket, die enkel na aanmelding werkt. Een keer per gebruiker en per laden.
+let btSidebarUid = null, btSidebarBusy = false, btSidebarFoutAt = 0;
+function loadSidebarConfig() {
+  const hass = btHass();
+  if (!hass || !hass.user || !hass.connection) return;
+  if (btSidebarBusy || btSidebarUid === hass.user.id) return;
+  // review 1.57.0: na een fout (verbinding weg, oudere server) pas na 60 s opnieuw, geen lus
+  if (Date.now() - btSidebarFoutAt < 60000) return;
+  btSidebarBusy = true;
+  const uid = hass.user.id;
+  hass.connection.sendMessagePromise({ type: "btechnics_branding/config" })
+    .then((d) => {
+      BT.sidebarText = d.sidebar_text || BRAND;
+      BT.sidebarSize = d.sidebar_text_size || BT.sidebarSize;
+      btSidebarUid = uid;
+      schedulePatch();
+    })
+    .catch(() => { btSidebarFoutAt = Date.now(); })
+    .finally(() => { btSidebarBusy = false; });
 }
 function sidebarLocked() {
   const hass = btHass();
