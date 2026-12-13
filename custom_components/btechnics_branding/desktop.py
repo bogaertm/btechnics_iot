@@ -1,4 +1,4 @@
-"""Btechnics IOT desktop-apps (Mac en Windows) in de status (v1.35.0).
+"""Btechnics IOT desktop-apps (Mac en Windows) in de status.
 
 Twee bronnen, in deze volgorde:
 
@@ -133,7 +133,7 @@ def _from_agent(agent: str) -> dict[str, Any]:
 
 
 def _live_tokens(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
-    """v1.39.0: tokens met een open WebSocket-verbinding nu, met IP en app-gegevens.
+    """Tokens met een open WebSocket-verbinding nu, met IP en app-gegevens.
 
     Waarom: na een herstart van HA (bv. na een HACS-update) staat de webserver al
     open voor deze integratie geladen is. De desktop-app verbindt dan meteen
@@ -156,7 +156,7 @@ def _live_tokens(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
                 owner = getattr(cb, "__self__", None)
                 request = getattr(owner, "_request", None)
                 if request is None:
-                    # v1.55.0: vanaf HA 2026.11 is de callback ActiveConnection.async_auth_revoked;
+                    # Vanaf HA 2026.11 is de callback ActiveConnection.async_auth_revoked;
                     # de request zit dan bij de WebSocket-handler achter _cancel_ws
                     request = getattr(getattr(getattr(owner, "_cancel_ws", None), "__self__", None),
                                       "_request", None)
@@ -231,7 +231,7 @@ async def async_list(hass: HomeAssistant) -> list[dict[str, Any]]:
     all_users = await hass.auth.async_get_users()
     existing = {t.id for u in all_users for t in u.refresh_tokens.values()}
     st["seen"] = {k: v for k, v in st["seen"].items() if k in existing}  # verwijderde tokens vergeten
-    # v1.39.0: wat nu verbonden is, telt als nu gezien
+    # Wat nu verbonden is, telt als nu gezien
     live = {k: v for k, v in _live_tokens(hass).items() if k in existing}
     if live:
         now = dt_util.utcnow().isoformat()

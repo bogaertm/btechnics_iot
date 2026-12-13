@@ -1,4 +1,4 @@
-"""Deurtoegang beheren vanuit Btechnics Work (v1.46.0).
+"""Deurtoegang beheren vanuit Btechnics Work.
 
 De eigenlijke logica zit in de integratie btechnics_toegang (v0.6.0 of hoger),
 die de dienst btechnics_toegang.werk aanbiedt. Wij geven de opdracht van de
@@ -41,7 +41,7 @@ async def _call(hass: HomeAssistant, actie: str, velden: dict, door: str | None)
     data: dict[str, Any] = {"actie": actie, "velden": velden}
     if door:
         data["door"] = door
-    # v1.54.0: een deurcontroller die niet antwoordt mag status en bediening niet blokkeren.
+    # Een deurcontroller die niet antwoordt mag status en bediening niet blokkeren.
     # shield: na de tijdslimiet loopt de deuractie zelf verder, enkel wij wachten niet meer.
     task = hass.async_create_task(hass.services.async_call(
         SERVICE_DOMAIN, SERVICE, data, blocking=True, return_response=True,

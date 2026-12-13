@@ -1,4 +1,4 @@
-"""Status naar Btechnics (v1.33.0).
+"""Status naar Btechnics.
 
 Elke installatie stuurt elk uur, en meteen bij een probleem, een korte status
 naar de Work-app van Btechnics (work.btechnics.be). Daar komt het overzicht van
@@ -8,7 +8,7 @@ alle klanten en de mail bij een probleem:
 - een klant waarvan al 24 uur niets meer binnenkwam (dat beslist de Work-app).
 
 Er wordt enkel iets verstuurd als er een sleutel is ingevuld bij de instellingen.
-Wat meegaat (v1.35.0): naam en extern adres van de installatie, versies, stand
+Wat meegaat: naam en extern adres van de installatie, versies, stand
 van de branding en de updates, meldingen, reparaties en de laatste fouten uit
 het systeemlog, en (enkel met gebruikersbeheer op afstand aan) de gebruikers
 met naam, gebruikersnaam en rechten. Nooit wachtwoorden of de sleutel zelf.
@@ -52,7 +52,7 @@ def _state(hass: HomeAssistant) -> dict:
     return hass.data.setdefault(_DATA, {"unsubs": [], "pending": None, "last": None, "reasons": set()})
 
 
-# v1.35.0 (na hercontrole): enkel sleutel=waarde of sleutel: waarde, ook met
+# Enkel sleutel=waarde of sleutel: waarde, ook met
 # aanhalingstekens (dict/JSON in logs) en url-gecodeerd; losse woorden zoals
 # "Token expired" of "Error code 500" blijven leesbaar.
 _KEYS = (r"[\w-]*(?:password|passwd|passphrase|secret|token|api[_-]?key|apikey|private[_-]?key|"
@@ -118,7 +118,7 @@ def _safe(text: Any) -> str:
 
 
 def _logs(hass: HomeAssistant) -> dict[str, Any]:
-    """v1.35.0: meldingen voor de Work-app. Kort gehouden: laatste items, ingekorte tekst."""
+    """Meldingen voor de Work-app. Kort gehouden: laatste items, ingekorte tekst."""
     from homeassistant.helpers import issue_registry as ir
 
     def cut(text: Any, n: int = 300) -> str:
@@ -230,13 +230,13 @@ async def async_build(hass: HomeAssistant, options: dict, reason: str) -> dict[s
             "kind": auto_update._kind(entry),  # noqa: SLF001
             "hidden": bool(entry and entry.hidden_by),
             "attempts": attempts,
-            # v1.48.3: tijdens poging 2 nog niet mislukt
+            # Tijdens poging 2 nog niet mislukt
             "failed": attempts >= auto_update.MAX_ATTEMPTS and not auto_update.is_installing(hass, st.entity_id),
-            # v1.55.0: waarom de laatste poging mislukte
+            # Waarom de laatste poging mislukte
             "error": (_clean(tracker.error(st.entity_id, latest)) or None) if tracker and attempts else None,
         })
 
-    # v1.45.0: volledige softwarelijst (ook wat up-to-date is): HA zelf, OS,
+    # Volledige softwarelijst (ook wat up-to-date is): HA zelf, OS,
     # Supervisor, apps (add-ons), HACS en firmware, via hun update-entiteit.
     software: list[dict] = []
     for st in hass.states.async_all("update"):
@@ -250,7 +250,7 @@ async def async_build(hass: HomeAssistant, options: dict, reason: str) -> dict[s
             "up_to_date": st.state == "off",
             "available": st.state not in ("unavailable", "unknown"),
         })
-    # v1.55.0: een update-entiteit die niet beschikbaar is: staat het toestel zelf uit
+    # Een update-entiteit die niet beschikbaar is: staat het toestel zelf uit
     # (alle entiteiten van dat toestel onbeschikbaar), of is er gewoon geen OTA-info?
     offline_devices: list[dict] = []
     no_ota: list[str] = []
@@ -337,7 +337,7 @@ async def async_build(hass: HomeAssistant, options: dict, reason: str) -> dict[s
     return {
         "rollen": rollen_blok,
         "desktop_apps": desktop_apps,
-        # v1.46.0: deurtoegang (btechnics_toegang), enkel als de optie aan staat
+        # Deurtoegang (btechnics_toegang), enkel als de optie aan staat
         **({"toegang": toegang_blok} if toegang_blok is not None else {}),
         "logs": _logs(hass),
         "users": user_list,
@@ -355,7 +355,7 @@ async def async_build(hass: HomeAssistant, options: dict, reason: str) -> dict[s
             "os_version": info.get("os_version"),
         },
         "branding": {"ok": not problems, "problems": problems},
-        # v1.34.0: bediening op afstand (remote.py)
+        # Bediening op afstand (remote.py)
         "remote": {
             "enabled": bool(options.get("remote_control", True)),
             "users": bool(options.get("remote_users", False)),
@@ -368,11 +368,11 @@ async def async_build(hass: HomeAssistant, options: dict, reason: str) -> dict[s
             "categories": list(options.get(auto_update.CONF_CATEGORIES, auto_update.DEFAULT_CATEGORIES)),
             "backup": bool(options.get(auto_update.CONF_BACKUP, True)),
             "last_run": _deep(last),
-            # v1.43.0: herstart na een HACS update op afstand, uitgesteld tot de nacht
+            # Herstart na een HACS update op afstand, uitgesteld tot de nacht
             "restart_planned": auto_update.deferred_restart(hass),
         },
         "software": software,
-        # v1.55.0: toestellen die offline zijn (alle entiteiten onbeschikbaar) en
+        # Toestellen die offline zijn (alle entiteiten onbeschikbaar) en
         # update-entiteiten die enkel geen OTA-info hebben (toestel werkt wel)
         "offline_devices": offline_devices,
         "updates_without_ota": len(no_ota),
@@ -478,5 +478,5 @@ def register_services(hass: HomeAssistant, get_options) -> None:
         result = await async_send(hass, options, "manueel")
         return {"resultaat": result, "bericht": await async_build(hass, options, "manueel")}
 
-    # v1.33.1: enkel beheerders (het antwoord toont de instellingen van Btechnics)
+    # Enkel beheerders (het antwoord toont de instellingen van Btechnics)
     async_register_admin_service(hass, DOMAIN, "send_status", _send, supports_response=SupportsResponse.OPTIONAL)

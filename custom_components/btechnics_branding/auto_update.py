@@ -13,7 +13,7 @@ Regels (afgesproken met Btechnics):
 - Core en OS herstarten het systeem; daarom hoogstens een van beide per nacht,
   als laatste stap. Wat daarna nog openstaat, volgt de volgende nacht.
 
-Meldingen verbergen (v1.32.0):
+Meldingen verbergen:
 - Een update die wij 's nachts zelf installeren, hoeft de klant niet te zien.
   Zolang ze openstaat, verbergen we de update entiteit in het entiteitenregister
   (hidden_by=integration). De frontend telt verborgen update entiteiten niet mee
@@ -90,7 +90,7 @@ def _kind(entry: er.RegistryEntry | None) -> str:
         if uid.startswith("home_assistant_supervisor_"):
             return "supervisor"
         return "addon"
-    # v1.55.0: sinds HA 2026.11 neemt de ingebouwde Marktplaats HACS over; de
+    # Sinds HA 2026.11 neemt de ingebouwde Marktplaats HACS over; de
     # update-entiteiten hangen dan onder het platform "marketplace"
     if entry.platform in ("hacs", "marketplace"):
         return "hacs"
@@ -127,8 +127,8 @@ def _parse_time(value: Any) -> dtime:
         return dtime(4, 0)
 
 
-# v1.43.0: een herstart na een HACS update op afstand viel midden op de dag
-# (defrancq, 10/10 10:40). Elk open scherm verloor dan 1 a 2 minuten de verbinding.
+# Een herstart na een HACS update op afstand viel midden op de dag
+# (bij een klant, 10/10 10:40). Elk open scherm verloor dan 1 a 2 minuten de verbinding.
 # Overdag wacht de herstart nu tot het uur van de nachtelijke updates.
 _NIGHT_FROM = 23
 _NIGHT_UNTIL = 6
@@ -186,7 +186,7 @@ def async_cancel_deferred(hass: HomeAssistant) -> None:
         info["unsub"]()
 
 
-# v1.48.0: nieuwe versies van HA OS, Supervisor en apps pas installeren als ze
+# Nieuwe versies van HA OS, Supervisor en apps pas installeren als ze
 # minstens 7 dagen bekend zijn. De eerste dagen na een release zitten er vaak
 # nog fouten in; dan komt meestal snel een bugfix. Core blijft wachten op .1.
 HOLD_DAYS = 7
@@ -201,7 +201,7 @@ def on_hold(first_seen: datetime, now: datetime, days: int = HOLD_DAYS) -> bool:
     return now < hold_until(first_seen, days)
 
 
-# v1.48.1: op 25/10 (iot.bogaert.me) mislukte de Core update met "Backup manager
+# Op 25/10 mislukte bij een klant de Core update met "Backup manager
 # busy: create_backup". De automatische back-up van HA zelf liep op dat moment (geen
 # vaste tijd ingesteld: 04:45 plus tot 60 min willekeurig, die nacht door de overgang
 # naar wintertijd een uur vroeger). HA weigert dan een tweede back-up
@@ -222,7 +222,7 @@ def backup_busy_error(err: BaseException) -> bool:
     return "backup manager busy" in str(err).lower()
 
 
-# v1.48.2: op 26 en 27/10 mislukte Core 2026.10.4 op iot.bogaert.me telkens exact
+# Op 26 en 27/10 mislukte Core 2026.10.4 bij een klant telkens exact
 # 30 s na de start met "Error creating backup: Backup failed: ... Preparing backup of
 # Home Assistant Core failed. Failed to inform HA Core: Unsuccessful websocket ...".
 # De Supervisor vraagt Core dan de database op slot te zetten (backup/start ->
@@ -231,7 +231,7 @@ def backup_busy_error(err: BaseException) -> bool:
 # na een pauze opnieuw proberen, binnen dezelfde run.
 BACKUP_RETRIES = 2
 BACKUP_RETRY_WAIT = 5 * 60
-# v1.48.3: enkel de tijdelijke vergrendelfout van de recorder. Niet "busy" (dat wordt
+# Enkel de tijdelijke vergrendelfout van de recorder. Niet "busy" (dat wordt
 # overgeslagen, zie backup_busy_error) en niet elke "Backup failed": een volle schijf
 # of een onbereikbare opslag lost zich niet op in 5 minuten.
 _BACKUP_RETRY_RE = re.compile(
@@ -244,7 +244,7 @@ def backup_retryable(err: BaseException) -> bool:
     return bool(_BACKUP_RETRY_RE.search(str(err)))
 
 
-# v1.48.2: Defrancq 26/10: "Error updating Home Assistant Core: Downloading Home
+# Bij een klant op 26/10: "Error updating Home Assistant Core: Downloading Home
 # Assistant version 2026.10.4 failed". De Supervisor haalt de image op bij ghcr.io;
 # een haperend netwerk of register is meestal na enkele minuten voorbij.
 _DOWNLOAD_RETRY_RE = re.compile(
@@ -260,11 +260,11 @@ def download_retryable(err: BaseException) -> bool:
 async def async_install_with_backup_retry(hass: HomeAssistant, data: dict, label: str) -> None:
     """update.install; bij een tijdelijke back-up- of downloadfout tot BACKUP_RETRIES keer opnieuw.
 
-    v1.48.3: na een downloadfout is de back-up al gemaakt. Die is in HA een automatische
+    Na een downloadfout is de back-up al gemaakt. Die is in HA een automatische
     back-up met bewaarregel (hassio/backup.py backup_core_before_update ->
     async_create_automatic_backup -> delete_backups_exceeding_configured_count).
     Opnieuw met back-up zou oudere back-ups wegduwen, dus de herhaling gaat zonder.
-    "Backup manager busy" wordt niet herhaald: dat volgt de volgende nacht (v1.48.1).
+    "Backup manager busy" wordt niet herhaald: dat volgt de volgende nacht.
     """
     data = dict(data)
     for n in range(BACKUP_RETRIES + 1):
@@ -303,12 +303,12 @@ async def async_wait_backup_idle(
 
 
 def is_installing(hass: HomeAssistant, entity_id: str) -> bool:
-    """v1.48.3: loopt er (volgens ons) nog een installatie voor deze entiteit?"""
+    """Loopt er (volgens ons) nog een installatie voor deze entiteit?"""
     until = hass.data.get(_DATA_INSTALLING, {}).get(entity_id)
     return until is not None and dt_util.utcnow() < until
 
 
-# v1.48.2: Defrancq 27/10: HA herstartte tijdens de Core-update (04:22) zonder dat er
+# Bij een klant op 27/10: HA herstartte tijdens de Core-update (04:22) zonder dat er
 # een resultaat gelogd werd. Na een herstart melden we of Core/OS echt nieuwer is.
 _MODULE_START = dt_util.utcnow()
 AFTER_RESTART_WINDOW = timedelta(hours=3)
@@ -331,7 +331,7 @@ def _after_restart_check(hass: HomeAssistant, tracker: "Tracker", state, kind: s
     elif pending:
         _log(hass, f"{name} {want}: na de herstart niet actief (nog altijd {have}); "
                    "update mislukt of teruggezet door de Supervisor")
-    # v1.48.3: niet meer pending en toch een andere versie (bv. overgeslagen): niets melden
+    # Niet meer pending en toch een andere versie (bv. overgeslagen): niets melden
     tracker.mark_done(state.entity_id)
 
 
@@ -359,12 +359,12 @@ class Tracker:
         )
 
     def save_last_run(self, result: dict) -> None:
-        """v1.55.0: de laatste run overleeft een herstart (Core-update om 04:00)."""
+        """De laatste run overleeft een herstart (Core-update om 04:00)."""
         self.last_run = result
         self._save()
 
     def set_error(self, entity_id: str, reason: str) -> None:
-        """v1.55.0: waarom de laatste poging mislukte, voor de Work-app."""
+        """Waarom de laatste poging mislukte, voor de Work-app."""
         if (rec := self.attempts.get(entity_id)) is not None:
             rec["fout"] = str(reason)[:300]
             self._save()
@@ -374,7 +374,7 @@ class Tracker:
         return a.get("fout") if a and a.get("version") == version else None
 
     def first_seen(self, entity_id: str, version: str | None) -> datetime:
-        """Wanneer zagen we deze versie voor het eerst als beschikbaar (v1.48.0)."""
+        """Wanneer zagen we deze versie voor het eerst als beschikbaar."""
         rec = self.seen.get(entity_id)
         if rec and rec.get("version") == version:
             parsed = dt_util.parse_datetime(str(rec.get("since")))
@@ -401,18 +401,18 @@ class Tracker:
         return n
 
     def undo_attempt(self, entity_id: str, version: str | None) -> None:
-        """v1.48.1: een poging die niet aan de update zelf lag, telt niet mee."""
+        """Een poging die niet aan de update zelf lag, telt niet mee."""
         n = self.count(entity_id, version)
         if n <= 1:
             self.reset(entity_id)
         else:
             self.attempts[entity_id]["count"] = n - 1
-            # v1.48.3: er is niets geinstalleerd; geen controle na een herstart
+            # Er is niets geinstalleerd; geen controle na een herstart
             self.attempts[entity_id]["nagekeken"] = True
             self._save()
 
     def mark_done(self, entity_id: str) -> None:
-        """v1.48.2: resultaat van de poging is gekend (geen controle na herstart nodig)."""
+        """Resultaat van de poging is gekend (geen controle na herstart nodig)."""
         if (rec := self.attempts.get(entity_id)) is not None:
             rec["nagekeken"] = True
             self._save()
@@ -442,14 +442,14 @@ def _managed(state, kind: str, options: dict) -> bool:
     if not features & _FEATURE_INSTALL:
         return False
     if kind == "core" and not _VERSION_RE.match(str(state.attributes.get("latest_version") or "").strip()):
-        # v1.32.1: beta, rc of dev installeren we nooit, dus ook niet verbergen.
+        # Beta, rc of dev installeren we nooit, dus ook niet verbergen.
         # Een .0 blijft wel verborgen: die wordt de .1 en gaat dan automatisch.
         return False
     return _category(kind) in set(options.get(CONF_CATEGORIES, DEFAULT_CATEGORIES))
 
 
 def _marketplace_accepted(hass: HomeAssistant) -> bool | None:
-    """v1.55.0: heeft iemand de waarschuwing van de Marktplaats aanvaard? Zonder dat
+    """Heeft iemand de waarschuwing van de Marktplaats aanvaard? Zonder dat
     weigert de Marktplaats elke installatie die niet van een gebruiker komt."""
     try:
         for entry in hass.config_entries.async_entries("marketplace"):
@@ -464,7 +464,7 @@ def _marketplace_accepted(hass: HomeAssistant) -> bool | None:
 def plan(hass: HomeAssistant, options: dict,
          details: list[dict] | None = None) -> tuple[list[dict], list[str]]:
     """Welke updates staan klaar en in welke volgorde. Geeft (plan, overgeslagen).
-    v1.55.0: met details krijg je per overgeslagen update ook een gestructureerde reden."""
+    Met details krijg je per overgeslagen update ook een gestructureerde reden."""
     categories = set(options.get(CONF_CATEGORIES, DEFAULT_CATEGORIES))
     reg = er.async_get(hass)
     todo: list[dict] = []
@@ -551,7 +551,7 @@ _DATA_EVENTS = "btechnics_branding_events"
 
 
 def _log(hass: HomeAssistant, message: str) -> None:
-    """Zichtbaar in Activiteit (logboek), in het HA log en (v1.35.0) in de Work-app."""
+    """Zichtbaar in Activiteit (logboek), in het HA log en in de Work-app."""
     # info i.p.v. warning: anders vullen onze eigen berichten de foutenlijst in de Work-app
     _LOGGER.info("BT auto-update: %s", message)
     events = hass.data.setdefault(_DATA_EVENTS, [])
@@ -568,11 +568,11 @@ def _log(hass: HomeAssistant, message: str) -> None:
         pass
 
 
-# v1.47.0: HACS kijkt eigen (custom) repositories, zoals btechnics_iot,
+# HACS kijkt eigen (custom) repositories, zoals btechnics_iot,
 # btechnics_toegang en btechnics_vto, maar elke 48 uur na: een interval dat
 # bij elke herstart opnieuw begint (hacs/base.py, async_update_downloaded_custom_repositories,
 # timedelta(hours=48)). Een installatie die vaker herstart, zag nieuwe versies
-# nooit (iot.bogaert.me bleef op 1.40.0 staan). Daarom vragen we HACS zelf om
+# nooit (een klant bleef op 1.40.0 staan). Daarom vragen we HACS zelf om
 # die repositories te verversen, net zoals de knop "Opnieuw laden" in HACS
 # (websocket hacs/repository/refresh).
 _HACS_REFRESH_TIMEOUT = 60
@@ -615,7 +615,7 @@ async def async_refresh_hacs_custom(hass: HomeAssistant) -> dict:
 
 
 def _lock(hass: HomeAssistant) -> asyncio.Lock:
-    """v1.33.1: een run tegelijk (nachtelijk en manueel), anders dubbele installaties."""
+    """Een run tegelijk (nachtelijk en manueel), anders dubbele installaties."""
     return hass.data.setdefault(_DATA_LOCK, asyncio.Lock())
 
 
@@ -633,7 +633,7 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
     result: dict[str, Any] = {
         "started": dt_util.now().isoformat(), "trigger": trigger,
         "installed": [], "failed": [], "skipped": [], "stopped": None,
-        "details": [],  # v1.55.0: per update de uitkomst en de reden
+        "details": [],  # per update de uitkomst en de reden
     }
     hass.data[_DATA_LAST] = result
     details: list[dict] = result["details"]
@@ -665,9 +665,9 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
 
     use_backup = options.get(CONF_BACKUP, True)
     hacs_done = False
-    # v1.48.2: herstart door Core/OS zelf; enkel als die installatie echt lukte.
+    # Herstart door Core/OS zelf; enkel als die installatie echt lukte.
     # Vroeger keken we naar de planning: mislukte Core, dan bleef een HACS-update
-    # (zoals v1.48.1 op 26/10) inactief tot een toevallige herstart.
+    # inactief tot een toevallige herstart.
     system_restarts = False
     for index, upd in enumerate(todo):
         data: dict[str, Any] = {"entity_id": upd["entity_id"]}
@@ -689,7 +689,7 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
         tracker = _tracker(hass)
         if tracker:
             tracker.add_attempt(upd["entity_id"], upd["to"])
-        # v1.48.3: per entiteit tot wanneer ze als "bezig" geldt (ook voor status.py)
+        # Per entiteit tot wanneer ze als "bezig" geldt (ook voor status.py)
         installing = hass.data.setdefault(_DATA_INSTALLING, {})
         installing[upd["entity_id"]] = dt_util.utcnow() + timedelta(seconds=_INSTALL_TIMEOUT + 600)
         try:
@@ -718,10 +718,10 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
                 hacs_done = True
         except TimeoutError:
             if upd["kind"] in ("core", "os"):
-                # v1.48.3: blijft nog 2 uur "bezig", anders gaf de eindsync bij poging 2
+                # Blijft nog 2 uur "bezig", anders gaf de eindsync bij poging 2
                 # meteen "2 keer mislukt" terwijl de Supervisor nog werkt
                 installing[upd["entity_id"]] = dt_util.utcnow() + timedelta(hours=2)
-                # v1.48.3: de Supervisor kan nog bezig zijn (annuleren stopt enkel ons
+                # De Supervisor kan nog bezig zijn (annuleren stopt enkel ons
                 # wachten). Niet als mislukt tellen en geen HACS-herstart erdoor: het
                 # resultaat volgt na de herstart (_after_restart_check).
                 system_restarts = True
@@ -741,7 +741,7 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
         except Exception as err:  # noqa: BLE001
             installing.pop(upd["entity_id"], None)
             if backup_busy_error(err):
-                # v1.48.1: net tegelijk met een back-up gestart; geen fout van de update
+                # Net tegelijk met een back-up gestart; geen fout van de update
                 if tracker:
                     tracker.undo_attempt(upd["entity_id"], upd["to"])
                 skipped.append(f"{label}: back-up van HA bezig, volgende nacht")
@@ -758,14 +758,14 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
         else:
             installing.pop(upd["entity_id"], None)
             if upd["kind"] == "supervisor" and index + 1 < len(todo):
-                # v1.33.1: de Supervisor herstart zichzelf na een update. Wat nu volgt,
+                # De Supervisor herstart zichzelf na een update. Wat nu volgt,
                 # zou falen en als mislukte poging tellen. De rest volgt de volgende nacht.
                 for rest in todo[index + 1:]:
                     skipped.append(f"{rest['name']}: volgende nacht, Supervisor herstart")
                     _detail(rest, "overgeslagen", "volgende nacht, de Supervisor herstart")
                 break
 
-    # v1.33.1: met de opties van nu (ze kunnen tijdens de run gewijzigd zijn)
+    # Met de opties van nu (ze kunnen tijdens de run gewijzigd zijn)
     getter = hass.data.get(_DATA_GETOPTS)
     async_sync_visibility(hass, getter() if getter else options)
     summary = []
@@ -785,7 +785,7 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
         if trigger == "op afstand" and not is_night():
             result["herstart_gepland"] = async_defer_restart(hass, options, "HACS updates op afstand")
         else:
-            # v1.48.3: niet herstarten terwijl HA zelf een back-up maakt (die breekt af)
+            # Niet herstarten terwijl HA zelf een back-up maakt (die breekt af)
             if (busy := await async_wait_backup_idle(hass)) is not None:
                 result["herstart_gepland"] = async_defer_restart(
                     hass, options, f"HACS updates (back-up van HA was nog bezig: {busy})")
@@ -814,7 +814,7 @@ def async_sync_visibility(hass: HomeAssistant, options: dict, only: str | None =
         if entry is None:
             continue
         if state.state not in ("on", "off"):
-            # v1.32.1: bij het opstarten en tijdens een herstart zijn update
+            # Bij het opstarten en tijdens een herstart zijn update
             # entiteiten even unavailable of unknown. Dan niets aanraken: anders
             # telden de mislukte pogingen terug vanaf 0 en kwam alles even tevoorschijn.
             continue
@@ -826,14 +826,14 @@ def async_sync_visibility(hass: HomeAssistant, options: dict, only: str | None =
             tracker.reset(eid)
             tracker.forget_seen(eid)
         elif kind in HOLD_KINDS:
-            # v1.48.0: de wachttijd start zodra de update verschijnt, niet pas 's nachts
+            # De wachttijd start zodra de update verschijnt, niet pas 's nachts
             tracker.first_seen(eid, latest)
-        # v1.48.2: de teller gaat al omhoog voor de installatie (Core herstart HA).
+        # De teller gaat al omhoog voor de installatie (Core herstart HA).
         # Tijdens die installatie is ze nog niet mislukt: anders vertrokken melding en
-        # mail "2 keer mislukt" bij de start van poging 2 (27/10, 449 en 149).
+        # mail "2 keer mislukt" bij de start van poging 2.
         busy = is_installing(hass, eid)
         failed = pending and not busy and tracker.count(eid, latest) >= MAX_ATTEMPTS
-        # v1.54.0: zolang de zelfcontrole een probleem meldt, installeren we niets;
+        # Zolang de zelfcontrole een probleem meldt, installeren we niets;
         # dan ook niets verbergen, anders ziet niemand dat er updates klaarstaan
         hide = pending and not failed and not broken and _managed(state, kind, options)
 
@@ -889,7 +889,7 @@ async def async_setup_visibility(hass: HomeAssistant, get_options) -> None:
         await tracker.async_load()
         hass.data[_DATA_TRACKER] = tracker
         if tracker.last_run and not hass.data.get(_DATA_LAST):
-            hass.data[_DATA_LAST] = tracker.last_run  # v1.55.0
+            hass.data[_DATA_LAST] = tracker.last_run
     if unsub := hass.data.pop(_DATA_VIS_UNSUB, None):
         unsub()
     hass.data[_DATA_GETOPTS] = get_options
@@ -983,7 +983,7 @@ def register_services(hass: HomeAssistant, get_options) -> None:
     from homeassistant.core import SupportsResponse
     from homeassistant.helpers.service import async_register_admin_service
     import voluptuous as vol
-    # v1.33.1: enkel beheerders (installeert updates en herstart het systeem)
+    # Enkel beheerders (installeert updates en herstart het systeem)
     async_register_admin_service(
         hass, DOMAIN, "run_updates", _run,
         schema=vol.Schema({vol.Optional("dry_run", default=False): bool}),

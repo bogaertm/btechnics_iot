@@ -1,4 +1,4 @@
-"""Diagnose downloaden (v1.33.0).
+"""Diagnose downloaden.
 
 Instellingen > Apparaten en diensten > Btechnics IOT > drie puntjes >
 Diagnose downloaden. Handig bij support: alles wat de integratie weet in een
@@ -17,7 +17,7 @@ TO_REDACT = {status.CONF_TOKEN}
 
 
 def _summary(msg: dict) -> dict:
-    """v1.35.0: diagnose komt soms in publieke issues; geen gebruikers, adres of logs."""
+    """Diagnose komt soms in publieke issues; geen gebruikers, adres of logs."""
     msg = dict(msg)
     msg.pop("instance_id", None)
     msg["url"] = "**REDACTED**" if msg.get("url") else None
@@ -25,7 +25,7 @@ def _summary(msg: dict) -> dict:
     msg["users"] = f"{len(users)} gebruikers" if isinstance(users, list) else None
     logs = msg.pop("logs", None) or {}
     msg["logs"] = {k: f"{len(v)} items" for k, v in logs.items() if isinstance(v, list)}
-    # v1.54.0: ook geen IP-adressen, computernamen, deuren, personen of rollen
+    # Ook geen IP-adressen, computernamen, deuren, personen of rollen
     apps = msg.pop("desktop_apps", None)
     msg["desktop_apps"] = f"{len(apps)} apps" if isinstance(apps, (list, dict)) else None
     if "toegang" in msg:

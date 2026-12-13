@@ -27,7 +27,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _status_url_ok(url: str) -> bool:
-    """v1.33.1: de sleutel enkel versleuteld versturen (https), behalve naar een lokaal adres."""
+    """De sleutel enkel versleuteld versturen (https), behalve naar een lokaal adres."""
     import ipaddress
     from urllib.parse import urlparse
 
@@ -107,7 +107,7 @@ class BtechnicsBrandingOptionsFlow(config_entries.OptionsFlow):
             options = dict(current)
             file_id = user_input.pop("customer_logo", None)
             remove = user_input.pop("remove_customer_logo", False)
-            # v1.35.0: leeg veld = sleutel ongewijzigd; wissen met het vinkje
+            # Leeg veld = sleutel ongewijzigd; wissen met het vinkje
             token = (user_input.pop("status_token", "") or "").strip()
             remove_token = user_input.pop("status_token_remove", False)
             options.update(user_input)
@@ -176,19 +176,19 @@ class BtechnicsBrandingOptionsFlow(config_entries.OptionsFlow):
         )
         schema[vol.Optional("auto_update_backup", default=current.get("auto_update_backup", True))] = bool
 
-        # v1.33.0: status naar Btechnics (Work-app). Zonder sleutel wordt niets verstuurd.
+        # Status naar Btechnics (Work-app). Zonder sleutel wordt niets verstuurd.
         schema[vol.Optional("status_url", default=current.get("status_url", "https://work.btechnics.be/api/iot/status"))] = str
-        # v1.35.0: de sleutel wordt niet meer naar de browser gestuurd. Leeg = ongewijzigd.
+        # De sleutel wordt niet meer naar de browser gestuurd. Leeg = ongewijzigd.
         schema[vol.Optional("status_token")] = selector.TextSelector(
             selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
         )
         if current.get("status_token"):
             schema[vol.Optional("status_token_remove", default=False)] = bool
-        # v1.34.0: Btechnics mag updates vanop afstand beheren (remote.py)
+        # Btechnics mag updates vanop afstand beheren (remote.py)
         schema[vol.Optional("remote_control", default=current.get("remote_control", True))] = bool
-        # v1.35.0: gebruikers beheren vanop afstand (users.py)
+        # Gebruikers beheren vanop afstand (users.py)
         schema[vol.Optional("remote_users", default=current.get("remote_users", False))] = bool
-        # v1.46.0: deurtoegang beheren vanuit Btechnics Work (toegang.py)
+        # Deurtoegang beheren vanuit Btechnics Work (toegang.py)
         schema[vol.Optional("remote_toegang", default=current.get("remote_toegang", False))] = bool
 
         return self.async_show_form(

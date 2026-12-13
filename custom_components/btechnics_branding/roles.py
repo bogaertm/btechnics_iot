@@ -1,4 +1,4 @@
-"""Rollen per gebruiker en zichtbaarheid van dashboards per rol (v1.49.0).
+"""Rollen per gebruiker en zichtbaarheid van dashboards per rol.
 
 Keuze Matthias 30/10/2026: gebruikersbeheer met rollen gebeurt vanuit de Work-app
 (module IOT). De rollen wonen in Btechnics IOT; Btechnics VTO en VIGI lezen ze hier.
@@ -71,7 +71,7 @@ _NEW = "btechnics_branding_roles_new_users"
 # panelen en dashboards uit de UI mogen "Alleen beheerders" wijzigen; een add-onpaneel
 # (Terminal, File editor) of HACS mag nooit voor gewone gebruikers open.
 _EDITABLE_BUILTIN = ("home", "light", "security", "climate", "energy", "maintenance")
-# v1.50.0: komt een wijziging uit een opdracht van de Work-app? (users.py zet dit)
+# Komt een wijziging uit een opdracht van de Work-app? (users.py zet dit)
 BRON: contextvars.ContextVar[str] = contextvars.ContextVar("btechnics_roles_bron", default="HA")
 # Terugval als de vertaling van de frontend niet te lezen is (zelfde woorden als
 # panel.* in hass_frontend/static/translations/nl-*.json, HA 2026.10)
@@ -85,7 +85,7 @@ _TITLES_NL = {
 
 
 def _lock(hass: HomeAssistant):
-    """v1.49.0 (review 2): een lock rond elke lees-wijzig-schrijf van de rollen.
+    """Een lock rond elke lees-wijzig-schrijf van de rollen.
     De listeners op user_added/user_updated lopen anders mee met de opdracht zelf
     en de laatste schrijver won (rol stil kwijt, verborgen uit sync)."""
     import asyncio
@@ -112,12 +112,12 @@ def _clean(data: Any) -> dict:
     dash = data.get("dashboards") if isinstance(data.get("dashboards"), dict) else {}
     out["dashboards"] = {str(k): sorted({r for r in v if isinstance(r, str) and r in DASH_ROLES})
                          for k, v in dash.items() if isinstance(v, list)}
-    # v1.49.0 (review): per gebruiker welke panelen WIJ verborgen. Enkel die zetten we
+    # Per gebruiker welke panelen WIJ verborgen. Enkel die zetten we
     # terug; wat de gebruiker zelf verborg, blijft van hem.
     hid = data.get("verborgen") if isinstance(data.get("verborgen"), dict) else {}
     out["verborgen"] = {str(k): sorted({str(p) for p in v if isinstance(p, str)})
                         for k, v in hid.items() if isinstance(v, list) and v}
-    # v1.50.0: standaarddashboard per rol, en per gebruiker wat WIJ het laatst zetten
+    # Standaarddashboard per rol, en per gebruiker wat WIJ het laatst zetten
     std = data.get("standaard") if isinstance(data.get("standaard"), dict) else {}
     out["standaard"] = {r: str(v) for r, v in std.items() if r in DASH_ROLES and isinstance(v, str) and v}
     gez = data.get("standaard_gezet") if isinstance(data.get("standaard_gezet"), dict) else {}
@@ -133,7 +133,7 @@ async def async_load(hass: HomeAssistant) -> dict:
         try:
             raw = _clean(await _store(hass).async_load())
         except Exception as err:  # noqa: BLE001
-            # v1.49.0 (review): een onleesbaar bestand mag Btechnics IOT niet stilleggen,
+            # Een onleesbaar bestand mag Btechnics IOT niet stilleggen,
             # en mag ook niet overschreven worden (dan zijn de rollen weg).
             _LOGGER.error("BT rollen: .storage/%s onleesbaar, rollen staan uit: %s", KEY, err)
             hass.data[_BROKEN] = str(err)[:200]
@@ -221,7 +221,7 @@ async def _forget_user(hass: HomeAssistant, user_id: str, removed: bool = False)
 
 
 def _title(hass: HomeAssistant, title: str) -> str:
-    """v1.50.0: standaardpanelen hebben een vertaalsleutel als titel (energy, history,
+    """Standaardpanelen hebben een vertaalsleutel als titel (energy, history,
     ...). De frontend toont panel.<titel> (frontend src/data/panel.ts); wij ook."""
     return (hass.data.get(_TITLES) or _TITLES_NL).get(title, title)
 
@@ -305,10 +305,10 @@ _NOT_MANAGED = ("config", "developer-tools", "profile", "notfound")
 
 
 def _all_panels(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
-    """v1.50.1: alle bestaande panelen met een titel, ook die in HA verborgen zijn in de
+    """Alle bestaande panelen met een titel, ook die in HA verborgen zijn in de
     zijbalk (paneelinstelling show_in_sidebar false). Voor de controle in set_dashboards:
     Work stuurt de volledige keuze uit de status mee, ook voor een paneel dat intussen
-    verborgen is (energy op Trefpunt, 2/11)."""
+    verborgen is (bv. energy, 2/11)."""
     out: dict[str, dict[str, Any]] = {}
     for url_path, p in (hass.data.get("frontend_panels") or {}).items():
         if not getattr(p, "sidebar_title", None) or url_path in _NOT_MANAGED:
@@ -322,7 +322,7 @@ def _all_panels(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
 def panels(hass: HomeAssistant) -> list[dict[str, Any]]:
     """Dashboards en andere panelen in de zijbalk, voor de keuze in de Work-app.
 
-    v1.50.1 (review): ook een paneel dat in HA verborgen is (paneelinstelling
+    Ook een paneel dat in HA verborgen is (paneelinstelling
     show_in_sidebar false), zodra het in de beheerde keuze of als standaard staat. Zo
     kan Work het blijven tonen en meesturen. Veld in_zijbalk zegt of HA het toont."""
     data = hass.data.get(KEY) or {}
@@ -337,8 +337,8 @@ def panels(hass: HomeAssistant) -> list[dict[str, Any]]:
         shown = info.pop("show")
         if not shown and url_path not in ref:
             continue
-        info["bewerkbaar"] = _editable(hass, url_path, storage)  # v1.50.0: Alleen beheerders vanuit Work
-        info["in_zijbalk"] = shown  # v1.50.1
+        info["bewerkbaar"] = _editable(hass, url_path, storage)  # Alleen beheerders vanuit Work
+        info["in_zijbalk"] = shown
         out.append(info)
     return sorted(out, key=lambda x: x["title"].lower())
 
@@ -353,7 +353,7 @@ def _check_standaard(standaard: dict, dashboards: dict, info: dict[str, dict], v
             raise ValueError(f"dashboard {str(path)[:60]} bestaat niet")
         if p is not None and volledig and p["require_admin"]:
             raise ValueError(f"{p['title']} staat op Alleen beheerders en kan geen standaard zijn voor {LABEL[r]}")
-        # v1.50.1 (review 2): altijd, ook als het paneel er even niet is (kort na een herstart)
+        # Altijd, ook als het paneel er even niet is (kort na een herstart)
         if path in dashboards and r not in dashboards[path]:
             title = p["title"] if p is not None else str(path)[:60]
             raise ValueError(f"{title} is het standaarddashboard van {LABEL[r]} en moet voor die rol zichtbaar blijven")
@@ -368,16 +368,16 @@ async def async_set_dashboards(hass: HomeAssistant, mapping: Any) -> dict:
             raise ValueError(f"rollen voor {str(url_path)[:60]}: lijst met {', '.join(DASH_ROLES)}")
     async with _lock(hass):
         data = dict(await async_load(hass))
-        info = _all_panels(hass)  # v1.50.1: ook in HA verborgen panelen
+        info = _all_panels(hass)  # ook in HA verborgen panelen
         known = data.get("dashboards") or {}
         clean: dict[str, list[str]] = {}
         for url_path, rs in mapping.items():
-            # v1.50.1 (review): een sleutel die al beheerd werd, blijft aanvaard, ook als het
+            # Een sleutel die al beheerd werd, blijft aanvaard, ook als het
             # paneel intussen weg is (verwijderd, of nog niet geladen kort na een herstart)
             if url_path not in info and url_path not in known:
                 raise ValueError(f"dashboard {str(url_path)[:60]} bestaat niet")
             clean[url_path] = sorted(set(rs))
-        _check_standaard(data.get("standaard") or {}, clean, info, volledig=False)  # v1.50.0
+        _check_standaard(data.get("standaard") or {}, clean, info, volledig=False)
         data["dashboards"] = clean
         await _async_save(hass, data)
     await async_apply_sidebars(hass)
@@ -385,7 +385,7 @@ async def async_set_dashboards(hass: HomeAssistant, mapping: Any) -> dict:
 
 
 async def async_set_standaard(hass: HomeAssistant, mapping: Any) -> dict:
-    """v1.50.0: standaarddashboard per rol, volledige keuze {rol: url_path}. {} = geen."""
+    """Standaarddashboard per rol, volledige keuze {rol: url_path}. {} = geen."""
     if not isinstance(mapping, dict):
         raise ValueError("standaard moet een object zijn: {rol: url_path}")
     clean: dict[str, str] = {}
@@ -398,11 +398,11 @@ async def async_set_standaard(hass: HomeAssistant, mapping: Any) -> dict:
             raise ValueError(f"standaard voor {r}: url_path als tekst")
         clean[r] = path
     async with _lock(hass):
-        info = _all_panels(hass)  # v1.50.1: ook in HA verborgen panelen (bv. home)
+        info = _all_panels(hass)  # ook in HA verborgen panelen (bv. home)
         data = dict(await async_load(hass))
         dash = data.get("dashboards") or {}
         oud = data.get("standaard") or {}
-        # v1.50.1 (review): volledige controle enkel voor rollen die wijzigen; een
+        # Volledige controle enkel voor rollen die wijzigen; een
         # ongewijzigde standaard die intussen in HA veranderde, blokkeert de rest niet
         _check_standaard({r: p for r, p in clean.items() if oud.get(r) != p}, dash, info)
         _check_standaard({r: p for r, p in clean.items() if oud.get(r) == p}, dash, info, volledig=False)
@@ -435,7 +435,7 @@ def _set_override(hass: HomeAssistant, url_path: str, value: bool) -> None:
 
 
 async def async_set_require_admin(hass: HomeAssistant, url_path: Any, value: Any) -> dict:
-    """v1.50.0: "Alleen beheerders" van een dashboard of paneel aan of uit, zoals in
+    """"Alleen beheerders" van een dashboard of paneel aan of uit, zoals in
     Instellingen > Dashboards: een dashboard uit de UI via zijn collectie, een ander
     paneel via de paneelinstelling (frontend/update_panel)."""
     if not isinstance(value, bool):
@@ -469,7 +469,7 @@ async def async_set_require_admin(hass: HomeAssistant, url_path: Any, value: Any
 
 
 def _ensure_sidebar_sub(hass: HomeAssistant, user_id: str, store) -> None:
-    """v1.50.0: zet de gebruiker via Zijbalk bewerken onze verborgen panelen terug, dan
+    """Zet de gebruiker via Zijbalk bewerken onze verborgen panelen terug, dan
     opnieuw verbergen. UserStore.async_subscribe("sidebar") (frontend/storage.py)."""
     subs = hass.data.setdefault(_SUBS, {})
     if (cur := subs.get(user_id)) is not None and cur[0] is store:
@@ -497,7 +497,7 @@ def _ensure_sidebar_sub(hass: HomeAssistant, user_id: str, store) -> None:
 
 
 def _note_role(hass: HomeAssistant, user, r: str) -> None:
-    """v1.50.0: elke rolwijziging in het logboek (en in de Work-app); vanuit HA ook een melding."""
+    """Elke rolwijziging in het logboek (en in de Work-app); vanuit HA ook een melding."""
     snap = hass.data.setdefault(_SNAP, {})
     import time
     nieuw = hass.data.setdefault(_NEW, {})
@@ -563,7 +563,7 @@ async def async_apply_sidebar(hass: HomeAssistant, user) -> bool:
 
 
 async def _apply_standaard(hass: HomeAssistant, user, async_user_store) -> bool:
-    """v1.50.0: frontend user data core.default_panel (ha-pick-dashboard-row). Enkel zetten
+    """Frontend user data core.default_panel (ha-pick-dashboard-row). Enkel zetten
     als rol of keuze verschilt van wat wij het laatst zetten ("rol:pad"); anders blijft
     de eigen keuze van de gebruiker staan."""
     data = await async_load(hass)
@@ -638,7 +638,7 @@ async def _apply_sidebar(hass: HomeAssistant, user, async_user_store) -> bool:
 
 
 async def async_remove(hass: HomeAssistant) -> None:
-    """v1.54.0: integratie verwijderd. Onze verborgen panelen en ons standaarddashboard
+    """Integratie verwijderd. Onze verborgen panelen en ons standaarddashboard
     terugzetten per gebruiker. De rollen zelf (.storage/btechnics_roles) blijven, want
     Btechnics VTO en VIGI lezen ze. "Alleen beheerders" is een gewone HA-instelling
     (Instellingen > Dashboards) en blijft staan: weghalen zou dashboards openzetten."""
@@ -687,7 +687,7 @@ async def async_apply_sidebars(hass: HomeAssistant) -> int:
 async def async_status(hass: HomeAssistant) -> dict[str, Any]:
     data = await async_load(hass)
     return {"dashboards": dict(data.get("dashboards") or {}), "panels": panels(hass),
-            "standaard": dict(data.get("standaard") or {}),  # v1.50.0
+            "standaard": dict(data.get("standaard") or {}),
             "rollen": list(ROLES), "fout": hass.data.get(_BROKEN)}
 
 
@@ -696,8 +696,8 @@ async def async_setup(hass: HomeAssistant) -> None:
     if hass.data.pop(_BROKEN, None):
         hass.data.pop(KEY, None)  # review 2: bij herladen opnieuw proberen
     await async_load(hass)
-    await async_load_titles(hass)  # v1.50.0
-    # v1.50.0: huidige rollen onthouden, zodat enkel echte wijzigingen gelogd worden
+    await async_load_titles(hass)
+    # Huidige rollen onthouden, zodat enkel echte wijzigingen gelogd worden
     snap = hass.data.setdefault(_SNAP, {})
     for u in await hass.auth.async_get_users():
         if not u.system_generated and u.id not in snap:
@@ -730,7 +730,7 @@ async def async_setup(hass: HomeAssistant) -> None:
         from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _apply)
 
-    # v1.49.0 (review): ook bij aanmaken, wijzigen of verwijderen in HA zelf
+    # Ook bij aanmaken, wijzigen of verwijderen in HA zelf
     if not hass.data.get(_LISTENING):
         hass.data[_LISTENING] = True
 
@@ -770,7 +770,7 @@ def work_end(hass: HomeAssistant, user_id: Any) -> None:
 
 
 def _register_ws(hass: HomeAssistant) -> None:
-    """v1.50.0: btechnics_branding/my_role, voor elke aangemelde gebruiker zijn eigen rol."""
+    """Btechnics_branding/my_role, voor elke aangemelde gebruiker zijn eigen rol."""
     from homeassistant.components import websocket_api
     import voluptuous as vol
 

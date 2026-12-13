@@ -1,10 +1,8 @@
-"""Btechnics IOT als app: PWA op gsm en tablet, desktop-app op Mac en Windows (v1.53.0).
+"""Btechnics IOT als app: PWA op gsm en tablet, desktop-app op Mac en Windows.
 
-v1.53.0: de pagina toont per toestel hoe je Btechnics IOT als app (PWA) installeert:
+De pagina toont per toestel hoe je Btechnics IOT als app (PWA) installeert:
 stappen voor iPhone en iPad, een installeerknop of stappen voor Android, en de
 downloads voor Mac en Windows. Nooit de Home Assistant app.
-
-v1.36.0: desktop-app downloaden vanuit de zijbalk.
 
 Een item "IOT APP" onderaan de zijbalk, net boven Instellingen (voor alle
 gebruikers), opent
@@ -26,7 +24,7 @@ from homeassistant.core import HomeAssistant
 
 
 def _version() -> str:
-    # v1.51.0: logo staat 31 dagen in de cache; nieuwe versie, nieuw adres
+    # Logo staat 31 dagen in de cache; nieuwe versie, nieuw adres
     from . import _BT_VERSION
     return _BT_VERSION
 

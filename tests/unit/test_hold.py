@@ -1,5 +1,5 @@
 # Draaien: docker run --rm -v "$PWD:/w:ro" --entrypoint python3 ghcr.io/home-assistant/home-assistant:stable /w/tests/unit/test_hold.py
-import asyncio, sys, types
+import sys
 from datetime import timedelta
 sys.path.insert(0, "/w")
 from unittest.mock import MagicMock

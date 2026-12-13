@@ -11,7 +11,7 @@ async def async_setup(hass, config):
         velden = call.data.get("velden") or {}
         if actie == "overzicht":
             return {"schema": 1, "deuren": [{"id": "voordeur", "naam": "Voordeur"}],
-                    "personen": [{"id": "p1", "naam": "Jelle"}]}
+                    "personen": [{"id": "p1", "naam": "Testpersoon"}]}
         if actie == "uitnodigen":
             return {"ok": True, "persoon": velden.get("persoon"), "url": "https://toegang.test/geheim-uitnodiging"}
         if actie == "tijdelijke_code":

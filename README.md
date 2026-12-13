@@ -8,7 +8,8 @@ Instellingen > Apparaten en diensten > Btechnics IOT > Configureren:
 
 | Optie | Standaard |
 |---|---|
-| Tekst aanmeldscherm en zijbalk (een eigen tekst komt in de witte band onder de kop) | Btechnics IOT |
+| Tekst en tekstgrootte op het aanmeldscherm | Btechnics IOT, 24 px |
+| Tekst en tekstgrootte in de zijbalk (een eigen tekst komt in de witte band onder de kop) | Btechnics IOT, 16 px |
 | Zoom desktop (%) | 80 |
 | Zoom mobiel (%) | 85 |
 | Grens mobiel/desktop (px) | 870 |
@@ -58,7 +59,7 @@ Met een sleutel ingevuld en **Bediening op afstand door Btechnics** aan (standaa
 
 Een update op afstand volgt dezelfde veiligheidsregels als de nachtelijke run: geen Core .0, beta of release candidate, en niets zolang de zelfcontrole een probleem meldt. Met `"force": true` gaat het toch, bewust. Alles komt in Activiteit onder "Btechnics IOT updates".
 
-### Herstart, meldingen en gebruikers (v1.35.0)
+### Herstart, meldingen en gebruikers
 
 - **Herstart op afstand:** HA herstarten (eerst configuratiecontrole) of het toestel herstarten (HA OS). Na een HACS update op afstand volgt automatisch een herstart; de nachtelijke run herstartte al na HACS updates.
 - **Meldingenlog:** de status bevat de eigen gebeurtenissen, reparaties, meldingen en de laatste fouten uit het systeemlog. Sleutels, wachtwoorden, tokens en IP-adressen worden gemaskeerd.
@@ -99,3 +100,11 @@ De branding haakt in op de interne opbouw van het systeem. Daarom zijn er twee v
 - **Compatibiliteitstest**: `tests/compat` start een echte container met de gekozen versie (stable, beta of dev), installeert de integratie en controleert server en interface. Draai die voor je klanten een nieuwe versie laat installeren.
 
 Lokaal testen: `bash tests/compat/run.sh stable` (Docker en Node 22 nodig, eerst `npm install` en `npx playwright install chromium` in `tests/compat`).
+
+## Versies
+
+De wijzigingen per versie staan bij de [releases](https://github.com/bogaertm/btechnics_iot/releases). Releases van voor v1.48.0 zijn opgeruimd; hun tags bestaan nog.
+
+## Contact
+
+Btechnics, Heirweg 32, 9840 De Pinte. [btechnics.be](https://btechnics.be)

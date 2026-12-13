@@ -1,46 +1,21 @@
 /**
- * Btechnics IOT Branding v1.32.0
+ * Btechnics IOT Features: frontend.
  *
- * v1.28.2: zoom van de hele interface instelbaar per desktop en mobiel
- *          (opties zoom_desktop, zoom_mobile, zoom_breakpoint; standaard
- *          80 / 85 / 870 px). Gebruikt CSS zoom op <html>.
+ * Geladen door de integratie op elke pagina. Vervangt naam en logo van Home
+ * Assistant door Btechnics IOT (ook in shadow DOM), zet de huiskleuren, de zoom
+ * per toestel, de zijbalkkop met klantenlogo en de neutrale woordkeuze, en meldt
+ * aan de zelfcontrole of alles nog werkt.
  *
- * v1.26.1: MutationObserver op elke shadow root (dialogen, dropdowns) zodat
- *          tekst en links meteen gepatcht worden i.p.v. pas na 2 s. Elementen
- *          met href naar home-assistant.io die geen <a> zijn (ha-icon-button
- *          help knop) worden verborgen.
- *
- * v1.26.0: sidebar en header terug licht zoals origineel HA. Petrol enkel als
- *          primaire kleur (knoppen, links, actieve iconen, toggles, lichte
- *          achtergronden), oranje als accent.
- *
- * v1.25.2: brand map (icon.png, logo.png, dark_logo.png) toegevoegd zodat HA's
- *          brands API het Btechnics icoon serveert voor deze integratie; HACS
- *          update entiteit (CDN placeholder) krijgt het lokale icoon via JS.
- *
- * v1.25.1: actieve tabs in de petrol header/bottom bar in goud (waren petrol
- *          op petrol, onleesbaar op mobiel).
- *
- * v1.25.0: Btechnics kleuren: HA blauw vervangen door petrol (#00222b) als
- *          primaire kleur, oranje (#ed6928) als accent, sidebar en header
- *          petrol met gouden actieve items. Donkere modus krijgt lichtere
- *          petrol tinten voor links en knoppen. Tips balk (ha-tip) verborgen.
- *
- * v1.24.0: Open Home Foundation kaart en links naar home-assistant.io /
- *          openhomefoundation.org verborgen of omgeleid naar btechnics.be.
- *          Inline HA logo's (ha-logo-svg, ha-svg-icon met HA pad) en img's
- *          die naar het HA brand icoon wijzen worden vervangen door het
- *          Btechnics icoon. Brand icoon URLs zelf worden backend-side
- *          onderschept (zie __init__.py).
+ * De versiegeschiedenis staat in de releases op GitHub.
  */
 const BRAND = "Btechnics IOT";
-// v1.51.0: bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
+// Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.58.0";
+const BT_VERSION = "1.58.1";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
-  // v1.53.0: logo met baseline en witte tekst voor de petrol zijbalkkop
+  // Logo met baseline en witte tekst voor de petrol zijbalkkop
   logoSidebar: "/btechnics_branding/logo-zijbalk.svg?v=" + BT_VERSION,
   icon: "/btechnics_branding/app-icon-192.png?v=" + BT_VERSION,
   loginText: BRAND,
@@ -54,7 +29,7 @@ const BT = {
   customerScale: 100,   // schaal in % t.o.v. het Btechnics logo
 };
 
-// v1.53.0: installeren als app (PWA). Chrome, Edge en Samsung Internet sturen
+// Installeren als app (PWA). Chrome, Edge en Samsung Internet sturen
 // beforeinstallprompt naar het hoofdvenster, niet naar de IOT APP pagina (die is een
 // iframe). We bewaren het hier; de pagina roept window.parent.btInstall() aan.
 window.btInstallPrompt = null;
@@ -102,11 +77,11 @@ document.head.appendChild(style);
 const observedRoots = new WeakSet();
 let patching = false;
 let patchTimer = null;
-// v1.29.1: hoogstens een patchronde per 300 ms. Een dashboard met sensoren die elke
+// Hoogstens een patchronde per 300 ms. Een dashboard met sensoren die elke
 // seconde wijzigen gaf anders een volledige ronde door de hele pagina bij elke waarde.
 let lastPatch = 0;
 function schedulePatch() {
-  // v1.54.0: niets doen zolang het scherm verborgen is (tablet in slaap, ander tabblad)
+  // Niets doen zolang het scherm verborgen is (tablet in slaap, ander tabblad)
   if (patching || patchTimer || document.hidden) return;
   const wacht = Math.max(60, 300 - (Date.now() - lastPatch));
   patchTimer = setTimeout(() => { patchTimer = null; patchAll(); }, wacht);
@@ -126,7 +101,7 @@ function deepQuery(root, selector) {
     found.push(...root.querySelectorAll(selector));
     for (const el of root.querySelectorAll('*')) {
       if (el.shadowRoot) { observeRoot(el.shadowRoot); found.push(...deepQuery(el.shadowRoot, selector)); }
-      // v1.33.1: HACS draait in een eigen iframe (zelfde domein). Ook daarin zoeken,
+      // HACS draait in een eigen iframe (zelfde domein). Ook daarin zoeken,
       // anders blijft daar het "icon not available" icoon van de brands CDN staan.
       if (el.tagName === "IFRAME") {
         let doc = null;
@@ -150,11 +125,11 @@ function deepReplaceText(root, from, to) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
-      // v1.29.1: nooit in bewerkbare tekst. De code editor (CodeMirror) leest een
+      // Nooit in bewerkbare tekst. De code editor (CodeMirror) leest een
       // wijziging in zijn DOM terug als invoer, dus "Home Assistant" in YAML of een
       // template zou echt aangepast en mee opgeslagen worden.
       if (node.parentElement && node.parentElement.closest(EDITABLE_SEL)) continue;
-      // v1.54.0: bevat de nieuwe tekst de oude (bv. "Welkom thuis, familie X"), dan is een
+      // Bevat de nieuwe tekst de oude (bv. "Welkom thuis, familie X"), dan is een
       // node met de nieuwe tekst al klaar; anders groeit hij bij elke ronde
       if (to.includes(from) && node.textContent.includes(to)) continue;
       if (node.textContent.includes(from)) {
@@ -188,7 +163,7 @@ function ensureCustomerLogo(container, afterEl, cls, baseHeight, gap) {
 function patchLaunchScreen() {
   const screen = document.getElementById("ha-launch-screen");
   if (!screen) return;
-  // v1.29.0: de server zet het Btechnics logo al in <img class="ha-logo">. Komt de
+  // De server zet het Btechnics logo al in <img class="ha-logo">. Komt de
   // HTML nog uit een oude cache van de service worker, dan zetten we het hier.
   let img = screen.querySelector("img.ha-logo") || screen.querySelector(".bt-logo");
   if (!img) {
@@ -202,7 +177,7 @@ function patchLaunchScreen() {
   ensureCustomerLogo(img.parentNode, img, "bt-launch-customer-logo", 80, 24);
 }
 
-// v1.53.0: aanmeldscherm toont het btechnics.be logo (petrol, met baseline), niet het app-icoon
+// Aanmeldscherm toont het btechnics.be logo (petrol, met baseline), niet het app-icoon
 function btLoginLogo(img) {
   img.src = BT.logo;
   img.style.height = "56px";
@@ -219,7 +194,7 @@ function patchLoginPage() {
   const loginHeader = document.querySelector(".content > .header");
   if (loginHeader) {
     const icon = loginHeader.querySelector("img:not(.bt-login-customer-logo)");
-    // v1.53.0: de server zette hier al het app-icoon; dat wordt het logo
+    // De server zette hier al het app-icoon; dat wordt het logo
     if (icon && icon.dataset.bt !== "logo") { btLoginLogo(icon); icon.dataset.bt = "logo"; icon.removeAttribute("height"); }
     ensureCustomerLogo(loginHeader, icon, "bt-login-customer-logo", 56, 20);
   }
@@ -247,7 +222,7 @@ function patchSidebar() {
   const sidebar = mainSR.querySelector("ha-drawer")?.querySelector("ha-sidebar");
   const sr      = sidebar?.shadowRoot;
   if (!sr) return;
-  loadSidebarConfig();  // v1.57.0
+  loadSidebarConfig();
 
   const title = sr.querySelector(".title");
   if (!title) return;
@@ -256,7 +231,7 @@ function patchSidebar() {
   for (const node of [...title.childNodes])
     if (node.nodeType === Node.TEXT_NODE) node.remove();
 
-  // v1.56.0 (Voorstel C, keuze Matthias 22/11): de petrol kop is enkel van Btechnics, even hoog
+  // De petrol kop is enkel van Btechnics, even hoog
   // als de bovenbalk, met het logo zonder baseline (de baseline is pas leesbaar vanaf 140px
   // breed). Klantlogo en klantnaam staan in een eigen witte band onder de kop (zie verder).
   const LOGO_H = 24;
@@ -268,7 +243,7 @@ function patchSidebar() {
     logo = document.createElement("img");
     logo.className = "bt-sidebar-logo";
     logo.alt = "Btechnics";
-    // v1.55.1: na een update zonder herstart draait nog de oude backend, die logo-zijbalk.svg
+    // Na een update zonder herstart draait nog de oude backend, die logo-zijbalk.svg
     // nog niet kent; dan het gewone logo tonen in plaats van niets
     logo.addEventListener("error", () => {
       if (logo.dataset.btFout) return;
@@ -284,7 +259,7 @@ function patchSidebar() {
   for (const oud of sr.querySelectorAll(".bt-logos, .menu .bt-sidebar-text, .menu .bt-sidebar-customer-logo"))
     if (!oud.contains(logo)) oud.remove();
 
-  // v1.53.0: kleuren van de kop. v1.56.1: selectie volgens de stijlgids (Navigatie, 6/12/2026):
+  // Kleuren van de kop. Selectie volgens de stijlgids (Navigatie, 6/12/2026):
   // actief item = pil (radius-pil) in petrol met witte tekst 700, gewone items zonder vlak in
   // grijs 500, hoogte 40px, geen randje of streep naast het actieve item en geen schaduw.
   // Het vlak staat op het item zelf; HA's eigen ::before-laag (tint 12%) gaat weg. HA's stijlen
@@ -312,7 +287,7 @@ function patchSidebar() {
     sr.appendChild(sbSt);
   }
   if (sbSt.textContent !== SB_CSS) sbSt.textContent = SB_CSS;
-  // v1.55.1: HA 2026.11 zet de rand van de zijbalk op .sidebar-shell in ha-drawer; over de petrol
+  // HA 2026.11 zet de rand van de zijbalk op .sidebar-shell in ha-drawer; over de petrol
   // kop gaf dat een lichte streep. Die rand weg, de lijn staat nu op ha-sidebar zelf.
   const drawerSR = mainSR.querySelector("ha-drawer")?.shadowRoot;
   if (drawerSR && drawerSR.querySelector(".sidebar-shell")) {
@@ -333,7 +308,7 @@ function patchSidebar() {
     }
   }
 
-  // v1.56.0: witte band onder de kop met het klantlogo op zijn eigen witte grond en de naam.
+  // Witte band onder de kop met het klantlogo op zijn eigen witte grond en de naam.
   // Enkel als de klant een logo of een eigen tekst heeft, en enkel in de uitgeklapte zijbalk.
   const toonTekst = BT.sidebarText && BT.sidebarText !== BRAND;
   const menu = sr.querySelector(".menu");
@@ -377,12 +352,12 @@ function patchSidebar() {
 
 // mdiHomeAssistant pad begint zo (src/resources/home-assistant-logo-svg.ts)
 const HA_PATH_PREFIX = "m12.151 1.5882";
-// v1.48.2: ook /api/brands/integration/btechnics_branding/ (reparaties), want dat
+// Ook /api/brands/integration/btechnics_branding/ (reparaties), want dat
 // beeld hangt aan een token dat na 30 tot 60 min vervalt.
 const OWN_BRAND_RE = /(brands\.home-assistant\.io\/(_\/)?|\/api\/brands\/integration\/)btechnics_branding\//;
 const HA_BRAND_RE = /(brands\.home-assistant\.io\/(_\/)?|\/api\/brands\/integration\/)(homeassistant|hassio|demo|homeassistant_hardware|compensation|emulated_hue|emulated_kasa|emulated_roku|lacrosse|picotts|rss_feed_template|seven_segments|simulated|syslog|tcp|telnet|trace|version|update|homeassistant_green|homeassistant_yellow|homeassistant_sky_connect|homeassistant_connect_zbt1|homeassistant_connect_zbt2)\//;
 
-// v1.29.0: ha-svg-icon elementen worden door de frontend hergebruikt (lijsten,
+// ha-svg-icon-elementen worden door de frontend hergebruikt (lijsten,
 // logboek). Krijgt een vervangen icoon later een ander pad, dan zetten we het
 // origineel terug; anders bleef ons logo op de verkeerde plaats staan.
 function swapSvgForIcon(host, on = true) {
@@ -418,13 +393,13 @@ function deepReplaceAttrs(root, from, to) {
 }
 
 function patchInlineLogos() {
-  // v1.33.1: forEach gaf de index mee als "on"; de eerste (index 0) werd zo teruggezet
+  // forEach gaf de index mee als "on"; de eerste (index 0) werd zo teruggezet
   deepQuery(document, "ha-logo-svg").forEach(el => swapSvgForIcon(el, true));
   deepQuery(document, "ha-svg-icon").forEach(el => {
     const p = el.path || el.getAttribute("path") || "";
     swapSvgForIcon(el, p.startsWith(HA_PATH_PREFIX));
   });
-  // v1.32.1: geen "al gedaan" vlag meer. De frontend hergebruikt deze elementen
+  // Geen "al gedaan" vlag meer. De frontend hergebruikt deze elementen
   // (lijst met updates, HACS) en zet de oude afbeelding terug; na onze vervanging
   // matcht de regex niet meer, dus opnieuw nakijken kost niets.
   deepQuery(document, "img").forEach(img => {
@@ -442,7 +417,7 @@ function patchInlineLogos() {
 }
 
 // Externe HA / Open Home Foundation verwijzingen
-// v1.42.0: ook feedbackformulieren (forms.gle) en GitHub van HA en de Open Home
+// Ook feedbackformulieren (forms.gle) en GitHub van HA en de Open Home
 // Foundation (Labs: "Geef feedback", "Probleem melden") verbergen.
 const EXT_HIDE_RE  = /nabucasa\.com|ohf\.to|openhomefoundation\.org|community\.home-assistant\.io|release-notes|\/blog\/|forms\.gle|github\.com\/(home-assistant|OHF-)/i;
 const EXT_HA_RE    = /home-assistant\.io|openhomefoundation\.org|ohf\.to|nabucasa\.com|forms\.gle|github\.com\/(home-assistant|OHF-)/i;
@@ -456,7 +431,7 @@ function patchExternalLinks() {
   // ook ha-icon-button / ha-button met href (bv. het ? help icoon in dialogen)
   deepQuery(document, "[href]").forEach(a => {
     const href = a.getAttribute("href") || "";
-    // v1.29.1: geen "al gedaan" vlag meer. De frontend hergebruikt elementen en zet
+    // Geen "al gedaan" vlag meer. De frontend hergebruikt elementen en zet
     // de href terug (gemeten op de hassio integratiepagina); zolang de href nog naar
     // HA wijst, pakken we hem opnieuw aan. Na de aanpassing matcht hij niet meer.
     if (!EXT_HA_RE.test(href)) return;
@@ -493,7 +468,7 @@ function isDarkMode() {
   } catch(e) { return false; }
 }
 
-// v1.52.0: altijd licht. Koos iemand in zijn profiel "donker", dan zetten we dat terug
+// Altijd licht. Koos iemand in zijn profiel "donker", dan zetten we dat terug
 // via HA's eigen event (themes-mixin "settheme"), dat de voorkeur ook bewaart.
 let btLightBusy = false;
 function forceLight() {
@@ -522,7 +497,7 @@ function patchColors() {
     "--accent-color": BT_COLORS.orange,
     "--rgb-accent-color": "237, 105, 40",
     "--ha-color-text-link": primary,
-    // v1.53.0: petrol bovenbalk, petrol selectie in de zijbalk
+    // Petrol bovenbalk, petrol selectie in de zijbalk
     "--app-header-background-color": "#04212B",
     "--app-header-text-color": "#ffffff",
     "--app-header-border-bottom": "none",
@@ -536,7 +511,7 @@ function patchColors() {
 }
 
 // Zoom van de hele interface, apart voor mobiel en desktop (instelbaar in opties)
-// v1.28.2: GEEN zoom in de companion app (iOS en Android). De app draait de frontend in een
+// GEEN zoom in de companion app (iOS en Android). De app draait de frontend in een
 // webview en zet zelf de schaal; CSS zoom op <html> daarbovenop brak de app. De app is te
 // herkennen aan zijn user agent ("Home Assistant/..." , zie mobile-apps docs) en aan de bruggen
 // die hij in window zet: externalApp (Android) en webkit.messageHandlers.externalBus (iOS).
@@ -568,7 +543,7 @@ function patchTitle() {
 }
 
 function patchFavicon() {
-  // v1.51.0: rel~="icon" (exact woord). rel*="icon" raakte ook apple-touch-icon, en
+  // rel~="icon" (exact woord). rel*="icon" raakte ook apple-touch-icon, en
   // zonder die link kiest iPhone bij "Zet op beginscherm" geen of een verkeerd icoon.
   let mine = false;
   document.querySelectorAll('link[rel~="icon"]').forEach(l => {
@@ -582,17 +557,17 @@ function patchFavicon() {
 }
 
 function patchAll() {
-  loadSidebarConfig();  // v1.57.0: zo vroeg mogelijk, niet pas als de zijbalk er is
+  loadSidebarConfig();  // zo vroeg mogelijk, niet pas als de zijbalk er is
   lastPatch = Date.now();
   patching = true;
   try { patchAllInner(); } finally { patching = false; }
 }
 
-// v1.30.0: ZELFCONTROLE. Na een HA update kan de opbouw van de pagina veranderen.
+// ZELFCONTROLE. Na een HA update kan de opbouw van de pagina veranderen.
 // 20 s na het laden kijken we of we de zijbalk en de systeemdata nog vinden en
 // melden dat aan de integratie (enkel admins). Die zet dan een melding onder
 // Instellingen > Reparaties, of haalt ze weg als alles weer werkt.
-// v1.37.0: alles in orde wordt meteen gemeld. Een probleem pas als de interface
+// Alles in orde wordt meteen gemeld. Een probleem pas als de interface
 // 30 s zichtbaar op het scherm stond, en nooit vanuit een verborgen tab of scherm
 // (kiosk, achtergrond): daar kan de zijbalk ontbreken zonder dat er iets stuk is.
 const health = { sidebar: false, reported: false, since: 0 };
@@ -614,7 +589,7 @@ function reportHealth() {
     health.reported = true;
     if (healthTimer) clearInterval(healthTimer);
     const body = { problems };
-    // v1.38.0: bij een probleem meesturen welk scherm het meldt en wat er ontbrak,
+    // Bij een probleem meesturen welk scherm het meldt en wat er ontbrak,
     // zodat een vals alarm naar het juiste toestel te herleiden is.
     if (problems.length) {
       const main = ha.shadowRoot.querySelector("home-assistant-main");
@@ -635,11 +610,11 @@ function reportHealth() {
 }
 healthTimer = setInterval(reportHealth, 5000);
 
-// v1.29.1: HOME ASSISTANT CLOUD (NABU CASA) VERBERGEN.
+// HOME ASSISTANT CLOUD (NABU CASA) VERBERGEN.
 // Door de naamvervanging stond er "Btechnics IOT Cloud is een abonnementsdienst met
 // een gratis proefperiode", alsof het een dienst van Btechnics is. Het menu-item in
 // Instellingen, de promokaart bij Spraakassistenten en de cloud pagina's gaan weg.
-// v1.42.0: Labs. De proeffuncties van de Open Home Foundation (apparaatdatabank:
+// Labs. De proeffuncties van de Open Home Foundation (apparaatdatabank:
 // gegevens delen met de OHF) en van Home Assistant Cloud (Nabu Casa) stonden er als
 // "Btechnics IOT Cloud", met weggevallen links en dus halve zinnen. Weg ermee; de
 // gewone proeffuncties (bv. wintermodus) blijven.
@@ -661,7 +636,7 @@ function patchCloud() {
   }
 }
 
-// v1.36.0: "IOT APP" (downloadpagina desktop-app) onderaan de zijbalk, net boven
+// "IOT APP" (downloadpagina desktop-app) onderaan de zijbalk, net boven
 // Instellingen. HA zet elk paneel in de bovenste lijst; het vaste deel onderaan
 // (Instellingen, Meldingen, gebruiker) tekent ha-sidebar zelf in _renderFixedPanels.
 // Wij halen ons paneel uit de bovenste lijst en tekenen het vooraan in het vaste
@@ -692,7 +667,7 @@ function patchSidebarAppItem() {
   deepQuery(document, "ha-sidebar").forEach(el => { try { el.requestUpdate("_panelOrder", null); } catch (e) {} });
 }
 
-// v1.50.0: rol van de aangemelde gebruiker op de profielpagina, en "Zijbalk bewerken"
+// Rol van de aangemelde gebruiker op de profielpagina, en "Zijbalk bewerken"
 // weg voor Admin, Medewerker en Gebruiker (de zijbalk volgt hun rol, zie roles.py).
 // Dat is cosmetisch: de server zet verborgen panelen ook zelf opnieuw verborgen.
 // Bronnen (frontend): het dialoog "dialog-edit-sidebar" opent via een "show-dialog"
@@ -727,7 +702,7 @@ function loadRole() {
     })
     .finally(() => { btRoleBusy = false; });
 }
-// v1.57.0: de zijbalktekst komt niet meer uit de publieke config (audit 13/12), maar
+// De zijbalktekst komt niet meer uit de publieke config (audit 13/12), maar
 // via de websocket, die enkel na aanmelding werkt. Een keer per gebruiker en per laden.
 let btSidebarUid = null, btSidebarBusy = false, btSidebarFoutAt = 0;
 function loadSidebarConfig() {
@@ -795,13 +770,13 @@ function patchProfile() {
   }
 }
 
-// v1.53.0: de bovenbalk is petrol. Subpagina's (o.a. IOT APP) kleuren hun menu- en
+// De bovenbalk is petrol. Subpagina's (o.a. IOT APP) kleuren hun menu- en
 // terugknop met --sidebar-icon-color (donker, onleesbaar op petrol). Wij nemen de tekstkleur
 // van de bovenbalk; Instellingen zet zelf een lichte balk met donkere tekst, dus daar blijft
 // het donker.
 const SUBPAGE_CSS = 'ha-menu-button,ha-icon-button-arrow-prev,::slotted([slot="toolbar-icon"])' +
   "{color:var(--app-header-text-color,var(--sidebar-icon-color))!important}" +
-  // v1.56.1: tekstknoppen (ha-button plain, zoals "Toon trace") in de nu petrol kop kleuren zich
+  // Tekstknoppen (ha-button plain, zoals "Toon trace") in de nu petrol kop kleuren zich
   // binnen hun eigen shadow root met --wa-color-on-normal (brand = petrol): die variabele hier zetten.
   '::slotted([slot="toolbar-icon"]){--wa-color-brand-on-normal:var(--app-header-text-color,#fff);' +
   "--wa-color-neutral-on-normal:var(--app-header-text-color,#fff)}";
@@ -817,7 +792,7 @@ function patchSubpages() {
   });
 }
 
-// v1.56.1: koppen van Instellingen en Profiel petrol, net als de rest (keuze Matthias 9/12).
+// Koppen van Instellingen en Profiel petrol, net als de rest (keuze Matthias 9/12).
 // HA zet daar zelf --app-header-background-color op de zijbalkkleur (wit), als inline stijl op
 // ha-panel-config en ha-panel-profile (firstUpdated). Een regel met !important in de shadow root
 // van home-assistant-main wint van die inline stijl. hass-tabs-subpage kleurt zijn bovenbalk
@@ -853,7 +828,7 @@ function patchHeaders() {
   });
 }
 
-// v1.58.0: actief tabblad van een dashboard (bovenbalk petrol) als witte pil met petrol icoon of
+// Actief tabblad van een dashboard (bovenbalk petrol) als witte pil met petrol icoon of
 // tekst, de andere tabbladen gedimd (keuze Matthias 13/12, Voorstel C). HA tekende enkel een
 // dunne lijn onder het actieve tabblad en dimde de andere maar tot 80%: te weinig verschil.
 // De tabbladen (ha-tab-group-tab) staan in de shadow root van hui-root; alles gaat via ::part(base)
@@ -889,19 +864,19 @@ function patchAllInner() {
   patchLoginPage();
   patchSidebar();
   patchSidebarAppItem();
-  patchProfile();  // v1.50.0
+  patchProfile();
   patchInlineLogos();
   patchExternalLinks();
   patchColors();
   patchSubpages();
-  patchHeaders();  // v1.56.1
-  patchDashTabs();  // v1.58.0
+  patchHeaders();
+  patchDashTabs();
   patchTitle();
   deepReplaceText(document.body, "Home Assistant", BRAND);
   deepReplaceAttrs(document.body, "Home Assistant", BRAND);
 }
 
-// v1.29.0: DE SERVICE WORKER VAN HA HIELD OUDE HA LOGO'S VAST.
+// DE SERVICE WORKER VAN HA HIELD OUDE HA LOGO'S VAST.
 // Hij precachet favicon-192x192.png en favicon.ico, cachet alles onder /static/
 // "cache first" en brand iconen "stale while revalidate" (frontend
 // src/entrypoints/service-worker.ts, build-scripts/gulp/service-worker.js).
@@ -963,7 +938,7 @@ async function disableSurvey() {
   } catch(e) {}
 }
 
-// v1.41.0: meteen beginnen. Vroeger wachtte alles op de instellingen van de server
+// Meteen beginnen. Vroeger wachtte alles op de instellingen van de server
 // (loadConfig) en op het "load" event; op een trage verbinding stonden links en
 // logo's van HA dan even (of bij een gemist load event blijvend) zichtbaar.
 (async () => {
@@ -977,7 +952,7 @@ async function disableSurvey() {
   const start = () => {
     patchAll();
     setInterval(() => { if (!document.hidden) patchAll(); }, 2000);
-    // v1.54.0: bij terugkeren meteen bijwerken
+    // Bij terugkeren meteen bijwerken
     document.addEventListener("visibilitychange", () => { if (!document.hidden) schedulePatch(); });
   };
   if (document.readyState === "complete") start();

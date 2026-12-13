@@ -1,111 +1,22 @@
-"""Btechnics IOT Branding v1.32.0.
+"""Btechnics IOT Features voor Home Assistant.
 
-v1.32.0:
-- Updates die automatisch 's nachts geinstalleerd worden, zijn niet meer
-  zichtbaar in de zijbalk en bovenaan Instellingen. Na 2 mislukte pogingen voor
-  dezelfde versie komt de update weer tevoorschijn, met een melding onder
-  Reparaties. Details in auto_update.py.
+Dit bestand zet de integratie op. Het geeft de interface de naam, het logo en de
+kleuren van Btechnics IOT, server-side (HTML, manifest, iconen, brands) en via
+btechnics-branding.js in de browser. Na elke start volgt een zelfcontrole die een
+melding onder Reparaties zet als een aanpassing niet meer werkt.
 
-v1.31.0:
-- Automatische updates, instelbaar in de opties: elke nacht op een gekozen uur
-  (standaard 04:00) worden Supervisor, apps, HACS en Core/OS bijgewerkt. Core
-  enkel vanaf x.1, altijd met back-up, en niet zolang de zelfcontrole een
-  probleem meldt. Zie auto_update.py. Service btechnics_branding.run_updates om
-  het meteen te starten of met dry_run te zien wat er zou gebeuren.
+De andere modules:
+- auto_update.py   nachtelijke updates met veiligheidsregels
+- status.py        status naar de Work-app van Btechnics
+- remote.py        opdrachten van de Work-app ophalen en uitvoeren
+- users.py         gebruikersbeheer op afstand
+- roles.py         rollen per gebruiker en dashboards per rol
+- toegang.py       deurtoegang via Btechnics Toegang
+- desktop.py       desktop-apps die met deze installatie verbonden zijn
+- app_download.py  pagina IOT APP (installeren als app)
+- diagnostics.py   diagnose downloaden zonder persoonsgegevens
 
-v1.30.0:
-- Zelfcontrole na elke start: controleert of alle haken in HA nog werken
-  (pagina's, manifest, brands, static iconen, enquete, JS) en of de frontend
-  de zijbalk en systeemdata nog vindt. Werkt iets niet meer na een HA update,
-  dan verschijnt een melding onder Instellingen > Reparaties met wat er stuk is.
-
-v1.29.1 (audit):
-- HTML routes werden bij elke start twee keer ingepakt (bij setup en bij
-  homeassistant_started); nu met merkteken, dus maar een keer.
-- authorize.html wordt niet meer in de event loop van schijf gelezen maar in
-  een executor.
-- Logboek: de meldingen per paginabezoek staan nu op debug in plaats van
-  warning, zodat het HA logboek niet volloopt.
-- Brands: logo afbeeldingen (logo.png, dark_logo.png) krijgen het brede
-  Btechnics logo in plaats van het vierkante icoon.
-
-v1.29.0:
-- Enquete (onboarding survey) van HA volledig uit: bij elke start wordt in de
-  frontend systeemdata gezet dat ze al afgehandeld is, zodat de melding nooit
-  meer verschijnt bij de eigenaar.
-- Brands API: alle integraties die in de brands repo naar het HA logo wijzen
-  (o.a. version, trace, syslog, homeassistant_hardware, update, HA Green/Yellow)
-  krijgen nu het Btechnics icoon.
-- Static: ook maskable_icon, tile-win, notification-badge en de Open Home
-  Foundation afbeeldingen worden vervangen (OHF door een lege afbeelding).
-- Opstartscherm: het HA logo wordt al in de HTML vervangen door het Btechnics
-  logo, dus geen flits meer van het huisje voor de JS geladen is.
-
-v1.28.2:
-- Zoom wordt niet meer toegepast in de companion app (iOS/Android); de app zet
-  zelf zijn schaal en brak op de CSS zoom.
-
-v1.28.1:
-- Zijbalk: vaste logoregel (Btechnics en klantenlogo naast elkaar, automatisch op
-  hoogte geschaald, tekst eronder op één regel). Logo's kunnen de kop niet meer breken.
-
-v1.28.0:
-- Klantenlogo: upload via de opties (bestand wordt bewaard in
-  config/btechnics_branding/) en wordt naast het Btechnics logo getoond in
-  de zijbalk, op het aanmeldscherm en op het opstartscherm. Schaal instelbaar,
-  verwijderen via vinkje.
-
-v1.27.0:
-- Zoom instelbaar per desktop en mobiel (opties: zoom_desktop, zoom_mobile,
-  zoom_breakpoint). Standaard 80% desktop, 85% mobiel, grens 870 px.
-
-v1.26.1:
-- JS: observer op shadow roots (dialogen/dropdowns direct gepatcht), help
-  knoppen met HA link verborgen
-
-v1.26.0:
-- JS: sidebar en header terug licht (origineel), petrol enkel als primaire kleur
-
-v1.25.2:
-- brand/ map met icon.png, logo.png, dark_logo.png: HA brands API serveert nu
-  het Btechnics icoon voor btechnics_branding (integratiepagina, HACS)
-- JS: HACS update entiteit (CDN placeholder) krijgt het lokale icoon
-
-v1.25.1:
-- JS: actieve tabs in petrol header/bottom bar in goud (leesbaarheid mobiel)
-
-v1.25.0:
-- JS: Btechnics kleurenschema (petrol primair, oranje accent, petrol sidebar
-  en header, gouden actieve items).
-- btechnics-branding.js via eigen view met Cache-Control no-store, zodat
-  Cloudflare (of een andere proxy) de JS niet 4 uur cachet na een update.
-- JS: "Tip!" balk in Instellingen (ha-tip) verborgen.
-
-v1.24.0:
-- Brands API onderschept: /api/brands/integration/{homeassistant,hassio,demo}/*
-  geeft nu het Btechnics icoon terug. Dit vervangt het HA huisje in o.a. de
-  update dialogen (Core/Supervisor/OS), de updatelijst in Instellingen, de
-  integratiepagina en overal waar de frontend een brand icoon opvraagt.
-- JS: inline HA logo (ha-logo-svg en ha-svg-icon met het HA pad) wordt
-  vervangen door het Btechnics icoon (Home paneel, Info pagina, ...)
-- Static route onderschept: /static/icons/favicon*.png, favicon.ico,
-  mask-icon.svg, apple touch iconen en /static/images/home-assistant-logo-*.svg
-  komen nu uit de integratie (QR code logo, tag dialoog, login pagina, tabblad)
-- Launch screen: HA gebruikt nu een <img class="ha-logo"> ipv inline svg;
-  wordt nu ook verborgen en vervangen
-- JS: ook alt/title/aria-label attributen met "Home Assistant" worden vervangen
-- logo.svg en favicon.ico lokaal in de integratie
-- JS: Open Home Foundation kaart (Info pagina) verborgen; release notes,
-  community en OHF links verborgen; overige home-assistant.io links -> btechnics.be
-
-v1.23.0:
-- PWA app iconen lokaal in de integratie (app-icon-192.png, app-icon-512.png)
-- Manifest icons array volledig herschreven met correcte sizes (lost Lighthouse
-  waarschuwing op over mismatch tussen opgegeven en werkelijke icoongrootte)
-- Geen externe afhankelijkheid van btechnics.be meer voor de PWA install
-
-v1.22.0:
-- FileResponse content_type fix voor de auth pagina
+De versiegeschiedenis staat in de releases op GitHub.
 """
 import asyncio
 import json
@@ -136,7 +47,7 @@ _ICON_512_URL = "/btechnics_branding/app-icon-512.png"
 _ICON_192_FILE = str(_DIR / "app-icon-192.png")
 _ICON_192_URL = "/btechnics_branding/app-icon-192.png"
 
-# v1.51.0: nieuw app-icoon (petrol tegel, witte band IOT). Maskable apart, en voor
+# Nieuw app-icoon (petrol tegel, witte band IOT). Maskable apart, en voor
 # iOS een vierkant icoon zonder transparantie (iOS vult transparantie zwart in).
 _ICON_MASK_512_FILE = str(_DIR / "app-icon-maskable-512.png")
 _ICON_MASK_512_URL = "/btechnics_branding/app-icon-maskable-512.png"
@@ -146,11 +57,11 @@ _ICON_APPLE_FILE = str(_DIR / "app-icon-apple-180.png")
 _ICON_APPLE_URL = "/btechnics_branding/app-icon-apple-180.png"
 _ICON_SVG_FILE = str(_DIR / "app-icon.svg")
 _ICON_SVG_URL = "/btechnics_branding/app-icon.svg"
-# v1.51.1: altijd het lichte logo, geen donkere versie (keuze Matthias).
+# Altijd het lichte logo, geen donkere versie (keuze Matthias).
 
 _LOGO_SVG_FILE = str(_DIR / "logo.svg")
 _LOGO_SVG_URL = "/btechnics_branding/logo.svg"
-# v1.53.0: logo met baseline voor de petrol zijbalkkop (witte tekst)
+# Logo met baseline voor de petrol zijbalkkop (witte tekst)
 _LOGO_SIDEBAR_FILE = str(_DIR / "logo-zijbalk.svg")
 _LOGO_SIDEBAR_URL = "/btechnics_branding/logo-zijbalk.svg"
 _FAVICON_ICO_FILE = str(_DIR / "favicon.ico")
@@ -164,7 +75,7 @@ _BRAND_DARK_LOGO_FILE = str(_DIR / "brand" / "dark_logo.png")
 
 _API_URL = "/api/btechnics_branding/config"
 _LAUNCH_LOGO_HA = "/static/images/home-assistant-logo-loading.svg"
-_BT_PETROL = "#04212b"  # v1.51.0: kleur van de tegel van het app-icoon
+_BT_PETROL = "#04212b"  # kleur van de tegel van het app-icoon
 _HA_THEME_COLOR = "#2980b9"
 _ITUNES_RE = re.compile(r'<meta name="apple-itunes-app"[^>]*>')
 _HTML_REPLACE = (
@@ -200,7 +111,7 @@ _HIDE_CSS = (
     ".ohf-logo{display:none!important}"
     "</style>"
 )
-# v1.52.0: Btechnics IOT is altijd licht (keuze Matthias 13/11), ook op een toestel in
+# Btechnics IOT is altijd licht (keuze Matthias 13/11), ook op een toestel in
 # donkere modus. HA kiest donker via matchMedia("(prefers-color-scheme: dark)") (themes-mixin,
 # ha-authorize, launch screen) en via CSS media queries in de HTML. Dit script staat als eerste
 # in <head>, dus voor de modules van HA: elke vraag naar donker krijgt "niet".
@@ -213,7 +124,7 @@ _DARK_MQ_RE = re.compile(r"\(\s*prefers-color-scheme\s*:\s*dark\s*\)")
 _COLOR_SCHEME_RE = re.compile(r'(<meta\s+name="color-scheme"\s+content=")[^"]*(")')
 _EXT_SCRIPT = '<script src="/btechnics_branding/btechnics-branding.js" type="module"></script>'
 
-# v1.34.0: WOORDKEUZE VOOR WONINGEN EN BEDRIJVEN.
+# WOORDKEUZE VOOR WONINGEN EN BEDRIJVEN.
 # HA spreekt in het Nederlands overal van "woning", "je huis" en "Welkom thuis".
 # Btechnics IOT draait ook in bedrijven, dus neutrale woorden. De frontend haalt
 # zijn vertalingen op als /static/translations/[fragment/]nl-<hash>.json
@@ -321,7 +232,7 @@ class BtechnicsBrandingConfigView(HomeAssistantView):
         return self.json({
             "login_text":        config.get("login_text", "Btechnics IOT"),
             "login_text_size":   config.get("login_text_size", 24),
-            # v1.57.0: zijbalktekst niet meer publiek (audit 13/12, kan een naam of adres
+            # Zijbalktekst niet meer publiek (audit 13/12, kan een naam of adres
             # bevatten). Die komt via het websocket commando btechnics_branding/config.
             "zoom_desktop":      config.get("zoom_desktop", 80),
             "zoom_mobile":       config.get("zoom_mobile", 85),
@@ -332,7 +243,7 @@ class BtechnicsBrandingConfigView(HomeAssistantView):
 
 
 def _register_config_ws(hass) -> None:
-    """v1.57.0: btechnics_branding/config, enkel voor aangemelde gebruikers.
+    """Websocket btechnics_branding/config, enkel voor aangemelde gebruikers.
 
     De publieke /api/btechnics_branding/config is nodig voor het aanmeldscherm (het
     script draait daar voor de login). De zijbalk bestaat pas na de login, dus de
@@ -390,18 +301,18 @@ def _patch_response(response, request_path: str, file_text: str | None = None):
     is_auth = "authorize" in request_path or "/auth/" in request_path
     inject = _TR_SCRIPT + _HIDE_CSS + (_EXT_SCRIPT if is_auth else "")
     patched = text.replace("<head>", "<head>" + _LIGHT_SCRIPT + inject, 1)
-    # v1.52.0: altijd licht. Donkere CSS-regels gelden nooit meer, en de browser
+    # Altijd licht. Donkere CSS-regels gelden nooit meer, en de browser
     # tekent formulieren en schuifbalken licht.
     patched = _DARK_MQ_RE.sub("not all", patched)
     patched = _COLOR_SCHEME_RE.sub(r"\1light\2", patched)
     # Opstartscherm: HA logo meteen in de HTML vervangen (geen flits voor de JS er is)
     patched = patched.replace(_LAUNCH_LOGO_HA, f"{_LOGO_SVG_URL}?v={_BT_VERSION}")
-    # v1.29.1: naam en kleuren die al in de HTML staan, voor de JS geladen is.
+    # Naam en kleuren die al in de HTML staan, voor de JS geladen is.
     # apple-mobile-web-app-title is de naam onder het icoon bij "Zet op
     # beginscherm" op iPhone; application-name idem op Android/Windows.
     for old, new in _HTML_REPLACE:
         patched = patched.replace(old, new)
-    # v1.40.0: HA-iconen in de HTML naar eigen, geversioneerde adressen. Een browser
+    # HA-iconen in de HTML naar eigen, geversioneerde adressen. Een browser
     # die de site al eens opende voor de branding er was, bewaart het HA-icoon onder
     # het oude adres (1 dag, iOS het "site-icoon" nog langer) en toonde dat verder,
     # ook op het aanmeldscherm. Een nieuw adres wordt altijd opnieuw opgehaald.
@@ -409,7 +320,7 @@ def _patch_response(response, request_path: str, file_text: str | None = None):
     # Safari kleurt een mask-icon effen in: van een gevulde tegel blijft een oranje
     # rechthoek over. Weg ermee, Safari neemt dan het gewone icoon.
     patched = _MASK_LINK_RE.sub("", patched)
-    # v1.53.0: geen Safari-banner voor de Home Assistant iOS-app
+    # Geen Safari-banner voor de Home Assistant iOS-app
     patched = _ITUNES_RE.sub("", patched)
     patched = _ICON_PNG_RE.sub(f"{_ICON_192_URL}?v={_BT_VERSION}", patched)
     patched = patched.replace('"/static/icons/favicon.ico"', f'"{_FAVICON_ICO_URL}?v={_BT_VERSION}"')
@@ -452,7 +363,7 @@ def _make_manifest_handler(original):
                 m["short_name"] = "Btechnics IOT"
                 if str(m.get("theme_color", "")).lower() == _HA_THEME_COLOR:
                     m["theme_color"] = _BT_PETROL
-                # v1.51.0: "any" (afgeronde tegel) en "maskable" (volle tegel, Android
+                # "any" (afgeronde tegel) en "maskable" (volle tegel, Android
                 # knipt zelf) apart, zoals de spec het wil. ?v= omdat de iconen 31 dagen
                 # in de cache staan: een nieuwe versie geeft een nieuw adres.
                 v = f"?v={_BT_VERSION}"
@@ -463,7 +374,7 @@ def _make_manifest_handler(original):
                     {"src": _ICON_MASK_512_URL + v, "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
                 ]
                 m["background_color"] = _BT_PETROL
-                # v1.53.0: klanten installeren Btechnics IOT als PWA (Android, iOS, desktop),
+                # Klanten installeren Btechnics IOT als PWA (Android, iOS, desktop),
                 # niet de Home Assistant app. Met prefer_related_applications=true bood
                 # Chrome op Android de HA-app in de Play Store aan in plaats van de PWA.
                 m["prefer_related_applications"] = False
@@ -495,7 +406,7 @@ _BRANDS_DOMAINS = (
     "update", "homeassistant_green", "homeassistant_yellow",
     "homeassistant_sky_connect", "homeassistant_connect_zbt1",
     "homeassistant_connect_zbt2",
-    # v1.48.2: ons eigen domein (reparaties, integratielijst). De brands view eist
+    # Ons eigen domein (reparaties, integratielijst). De brands view eist
     # een token dat elke 30 min wisselt; een scherm dat lang openstaat of sliep,
     # toonde dan een kapot beeld. Ons icoon is publiek, dus zonder token.
     "btechnics_branding",
@@ -606,7 +517,7 @@ def _patch_static_route(app: web.Application) -> None:
                 _LOGGER.warning("BT static patch fout: %s", e)
 
 
-# v1.41.0: het aanmeldscherm (authorize.<hash>.js) bevat zelf links naar
+# Het aanmeldscherm (authorize.<hash>.js) bevat zelf links naar
 # home-assistant.io ("Help", "Wachtwoord vergeten?", apps). Tot nu zette enkel
 # ons script die achteraf om; laadt dat traag of niet (gezien op een gsm), dan
 # stond er HA. Nu worden ze al op de server vervangen.
@@ -757,13 +668,13 @@ def _health(hass) -> dict:
     return hass.data.setdefault(_HEALTH_KEY, {"backend": set(), "frontend": set(), "ok_version": None, "store": None})
 
 
-# v1.37.0: een scherm dat de zijbalk niet vindt (kiosk, verborgen of traag
+# Een scherm dat de zijbalk niet vindt (kiosk, verborgen of traag
 # toestel) gaf een valse melding "branding werkt niet meer". Een echte breuk
 # komt na een update en zit dan op elk scherm. Daarom: zodra een scherm op deze
 # combinatie van HA en Btechnics IOT meldt dat alles werkt, is die versie
 # bevestigd. Latere probleemmeldingen van een enkel scherm op een bevestigde
 # versie worden genegeerd (enkel gelogd). Na een update begint het opnieuw.
-_BT_VERSION = "1.58.0"
+_BT_VERSION = "1.58.1"
 _HEALTH_STORE = f"{DOMAIN}.health"
 
 
@@ -811,7 +722,7 @@ def _check_backend(hass) -> set[str]:
 def _update_issue(hass) -> None:
     state = _health(hass)
     problems = sorted(state["backend"] | state["frontend"])
-    # v1.33.0: Btechnics meteen verwittigen als de stand verandert
+    # Btechnics meteen verwittigen als de stand verandert
     if state.get("sent") != problems:
         state["sent"] = problems
         async_dispatcher_send(hass, status.SIGNAL_CHANGED, "branding")
@@ -837,7 +748,7 @@ def _update_issue(hass) -> None:
 
 @callback
 def _resync_updates(hass) -> None:
-    """v1.54.0: verborgen updates volgen de stand van de zelfcontrole."""
+    """Verborgen updates volgen de stand van de zelfcontrole."""
     from homeassistant.config_entries import ConfigEntryState
 
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -887,7 +798,7 @@ class BtechnicsBrandingHealthView(HomeAssistantView):
         found = {p for p in data.get("problems", []) if isinstance(p, str) and p in allowed}
         state = _health(self.hass)
         if found:
-            # v1.38.0: welk scherm meldt dit? In het HA logboek en in de status (Work-app).
+            # Welk scherm meldt dit? In het HA logboek en in de status (Work-app).
             client = data.get("client") if isinstance(data.get("client"), dict) else {}
             clean = {k: re.sub(r"[<>\x00-\x1f]", "", str(client.get(k) or ""))[:200]
                      for k in ("user", "agent", "page", "screen", "found")}
@@ -939,7 +850,7 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
 
     hass.http.register_view(BtechnicsBrandingJsView())
     hass.http.register_view(BtechnicsBrandingConfigView(hass))
-    _register_config_ws(hass)  # v1.57.0
+    _register_config_ws(hass)
     hass.http.register_view(BtechnicsBrandingCustomerLogoView(hass))
     await _load_health(hass)
     hass.http.register_view(BtechnicsBrandingHealthView(hass))
@@ -976,8 +887,8 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
     await remote.async_setup(hass, entry)
     await desktop.async_setup(hass)
     from . import roles
-    await roles.async_setup(hass)  # v1.49.0
-    app_download.async_setup(hass)  # v1.36.0: zijbalk-item om de desktop-app te downloaden
+    await roles.async_setup(hass)
+    app_download.async_setup(hass)  # zijbalk-item om de desktop-app te downloaden
 
     if hass.is_running:
         hass.async_create_task(_delayed())
@@ -1002,14 +913,14 @@ async def async_unload_entry(hass: HomeAssistant, entry) -> bool:
     remote.async_teardown(hass)
     desktop.async_unload(hass)
     app_download.async_unload(hass)
-    # v1.33.1: services weg, anders werken ze verder met de oude instellingen
+    # Services weg, anders werken ze verder met de oude instellingen
     for service in ("run_updates", "send_status"):
         hass.services.async_remove(DOMAIN, service)
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry) -> None:
-    """v1.33.0: integratie verwijderd, niets achterlaten."""
+    """Integratie verwijderd, niets achterlaten."""
     from homeassistant.helpers.storage import Store
     from .config_flow import CUSTOMER_LOGO_DIR, _remove_customer_logo
 
@@ -1023,7 +934,7 @@ async def async_remove_entry(hass: HomeAssistant, entry) -> None:
             _LOGGER.warning("BT: map %s niet verwijderd: %s", folder, err)
 
     await hass.async_add_executor_job(_cleanup)
-    # v1.33.1: via de Store van de tracker zelf, zodat een geplande bewaring
+    # Via de Store van de tracker zelf, zodat een geplande bewaring
     # het bestand niet opnieuw aanmaakt; tracker weg voor een latere herinstallatie
     tracker = hass.data.pop(auto_update._DATA_TRACKER, None)  # noqa: SLF001
     await (tracker._store if tracker else Store(hass, 1, f"{DOMAIN}.auto_update")).async_remove()  # noqa: SLF001
@@ -1031,7 +942,7 @@ async def async_remove_entry(hass: HomeAssistant, entry) -> None:
     await desktop.async_remove(hass)
     try:
         from . import roles
-        await roles.async_remove(hass)  # v1.54.0
+        await roles.async_remove(hass)
     except Exception:  # noqa: BLE001
         _LOGGER.exception("BT: rollen niet opgeruimd")
     health_store = _health(hass).get("store")

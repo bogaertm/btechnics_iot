@@ -1,4 +1,4 @@
-"""Bediening op afstand vanuit de Work-app (v1.34.0, beveiligd in v1.35.0).
+"""Bediening op afstand vanuit de Work-app.
 
 Elke minuut vraagt de installatie aan de Work-app of er opdrachten klaarstaan
 (GET <basis>/commands, met de sleutel van de klant). De installatie haalt zelf
@@ -8,7 +8,7 @@ Enkel deze opdrachten bestaan; al de rest wordt geweigerd:
 - set_auto_update   automatische updates aan/uit, uur, categorieen, back-up
 - run_updates       de nachtelijke run nu starten (of dry_run: enkel tonen)
 - install_update    een update installeren (enkel update.* entiteiten); de herstart
-                    na een HACS update wacht overdag tot de nacht (v1.43.0),
+                    na een HACS update wacht overdag tot de nacht,
                     tenzij "now": true
 - skip_update       een update overslaan
 - clear_skipped     overgeslagen update terug tonen
@@ -20,7 +20,7 @@ Enkel deze opdrachten bestaan; al de rest wordt geweigerd:
   set_dashboards, set_standaard, set_require_admin  (users.py en roles.py,
   enkel als "Gebruikersbeheer op afstand" aan staat, standaard uit)
 
-Veiligheid (v1.35.0, na audit):
+Veiligheid (na audit):
 - elke opdracht heeft een id en een vervaldatum (expires_at, hoogstens 1 dag
   vooruit); verlopen of al uitgevoerde opdrachten worden nooit (opnieuw) uitgevoerd,
   ook niet na een herstart (uitgevoerde id's worden bewaard voor ze starten);
@@ -63,7 +63,7 @@ _TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$")
 _UPDATE_RE = re.compile(r"^update\.[a-z0-9_]+$")
 _ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 _RESTART_DELAY = 5  # na het versturen van het resultaat
-# v1.54.0: lukt de herstart niet (bv. ongeldige configuratie), dan na deze tijd weer ophalen
+# Lukt de herstart niet (bv. ongeldige configuratie), dan na deze tijd weer ophalen
 _RESTART_GRACE = timedelta(minutes=10)
 _RESTARTS = {"restart": ("homeassistant", "restart"), "reboot_host": ("hassio", "host_reboot")}
 
@@ -86,7 +86,7 @@ def _schedule(hass: HomeAssistant, domain: str, service: str, why: str) -> None:
         try:
             await hass.services.async_call(domain, service, {}, blocking=False)
         except Exception as err:  # noqa: BLE001
-            # v1.54.0: niet stil blijven hangen; de bediening haalt weer op
+            # Niet stil blijven hangen; de bediening haalt weer op
             _LOGGER.warning("Herstart %s.%s lukte niet: %s", domain, service, err)
             auto_update._log(hass, f"herstart lukte niet: {err}")  # noqa: SLF001
             _state(hass)["restart_pending"] = None
@@ -119,7 +119,7 @@ async def _post_result(hass: HomeAssistant, options: dict, cmd_id: str, ok: bool
     body = {"id": cmd_id, "ok": ok, "at": dt_util.utcnow().isoformat(),
             ("result" if ok else "error"): data}
     if extra:
-        # v1.44.0: vaste foutcode en de geldende regel, naast de leesbare tekst
+        # Vaste foutcode en de geldende regel, naast de leesbare tekst
         body.update(extra)
     try:
         async with asyncio.timeout(_TIMEOUT_S):
@@ -221,7 +221,7 @@ async def _execute(hass: HomeAssistant, entry, cmd: dict) -> tuple[bool, Any]:
             raise ValueError(f"{eid} heeft geen openstaande update")
         if not features & 1:
             raise ValueError(f"{eid} kan niet vanop afstand geinstalleerd worden")
-        # v1.54.0: dezelfde veiligheidsregels als de nachtelijke run, tenzij bewust "force": true
+        # Dezelfde veiligheidsregels als de nachtelijke run, tenzij bewust "force": true
         if not _bool(cmd, "force", False):
             from homeassistant.helpers import entity_registry as er
             if auto_update._branding_broken(hass):  # noqa: SLF001
@@ -235,14 +235,14 @@ async def _execute(hass: HomeAssistant, entry, cmd: dict) -> tuple[bool, Any]:
         if _bool(cmd, "backup", True) and features & 8:
             data["backup"] = True
         want_restart = _bool(cmd, "restart", True)
-        # v1.43.0: overdag wacht de herstart tot de nacht, tenzij expliciet "now": true
+        # Overdag wacht de herstart tot de nacht, tenzij expliciet "now": true
         restart_now = _bool(cmd, "now", False)
         latest = st.attributes.get("latest_version")
         lock = auto_update._lock(hass)  # noqa: SLF001
         if lock.locked():
             raise ValueError("er loopt al een run, probeer later opnieuw")
         if data.get("backup") and (busy := auto_update.backup_state(hass)) not in (None, "idle"):
-            # v1.48.1: HA weigert dan de back-up ("Backup manager busy")
+            # HA weigert dan de back-up ("Backup manager busy")
             raise ValueError(f"HA maakt nu zelf een back-up ({busy}), probeer over enkele minuten opnieuw")
         async with lock:
             async with asyncio.timeout(45 * 60):
@@ -311,7 +311,7 @@ async def _execute(hass: HomeAssistant, entry, cmd: dict) -> tuple[bool, Any]:
         return True, data
 
     if kind == toegang.KIND:
-        # v1.46.0: deurtoegang via btechnics_toegang
+        # Deurtoegang via btechnics_toegang
         return True, await toegang.async_execute(hass, options, cmd)
 
     raise ValueError(f"onbekende opdracht: {str(kind)[:40]}")
@@ -423,7 +423,7 @@ async def async_poll(hass: HomeAssistant, entry) -> dict:
         return result
     pending = st.get("restart_pending")
     if pending and dt_util.utcnow() - pending > _RESTART_GRACE:
-        # v1.54.0: de herstart is er niet gekomen, dus weer opdrachten ophalen
+        # De herstart is er niet gekomen, dus weer opdrachten ophalen
         _LOGGER.warning("Geplande herstart bleef uit, de bediening op afstand haalt weer op")
         st["restart_pending"] = pending = None
     if st["busy"] or st["running"] or pending:

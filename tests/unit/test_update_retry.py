@@ -1,5 +1,5 @@
 # Draaien: docker run --rm -v "$PWD:/w:ro" --entrypoint python3 ghcr.io/home-assistant/home-assistant:stable /w/tests/unit/test_update_retry.py
-# v1.48.2: Core 2026.10.4 mislukte op 26 en 27/10 (iot.bogaert.me) telkens 30 s na de start:
+# Core 2026.10.4 mislukte op 26 en 27/10 bij een klant telkens 30 s na de start:
 # "Error creating backup: Backup failed: ... Preparing backup of Home Assistant Core failed.
 # Failed to inform HA Core: Unsuccessful websocket message". Daarnaast vertrok de melding
 # "2 keer mislukt" al bij de start van poging 2.

@@ -1,16 +1,16 @@
-"""Gebruikersbeheer op afstand vanuit de Work-app (v1.35.0).
+"""Gebruikersbeheer op afstand vanuit de Work-app.
 
 Overzicht van de gebruikers gaat mee in de status. Opdrachten (via remote.py):
 - create_user    naam, gebruikersnaam, wachtwoord (of laten maken), beheerder, enkel lokaal
-- update_user    naam, gebruikersnaam (v1.44.0), beheerder, actief, enkel lokaal
+- update_user    naam, gebruikersnaam, beheerder, actief, enkel lokaal
 - set_password   nieuw wachtwoord (of laten maken), eventueel overal afmelden
 - logout_user    alle sessies van de gebruiker beeindigen
 - delete_user    gebruiker verwijderen
-- set_role       rol kiezen: superadmin, admin, medewerker of gebruiker (v1.49.0, roles.py)
+- set_role       rol kiezen: superadmin, admin, medewerker of gebruiker (roles.py)
   create_user kan ook meteen een rol krijgen ("role").
-- set_dashboards zichtbaarheid van dashboards per rol (v1.49.0)
-- set_standaard  standaarddashboard per rol (v1.50.0)
-- set_require_admin  "Alleen beheerders" van een dashboard aan of uit (v1.50.0)
+- set_dashboards zichtbaarheid van dashboards per rol
+- set_standaard  standaarddashboard per rol
+- set_require_admin  "Alleen beheerders" van een dashboard aan of uit
 
 Veiligheidsregels, altijd:
 - systeemgebruikers (Supervisor, add-ons) worden nooit getoond of aangepast;
@@ -34,7 +34,7 @@ from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.core import HomeAssistant
 
 CONF_REMOTE_USERS = "remote_users"
-# v1.44.0: de Work-app gebruikt het mailadres als gebruikersnaam. HA zelf eist
+# De Work-app gebruikt het mailadres als gebruikersnaam. HA zelf eist
 # enkel dat de naam genormaliseerd is (strip + casefold) en uniek
 # (auth/providers/homeassistant.py, _validate_new_username); tekens of lengte
 # beperkt HA niet. Onze regel blijft bewust smal, zodat het een geldige login is
@@ -44,7 +44,7 @@ USERNAME_RULE = "3 tot 64 tekens: kleine letters a tot z, cijfers 0 tot 9, punt,
 
 
 class CommandError(ValueError):
-    """Weigering met een vaste foutcode en de geldende regel (v1.44.0)."""
+    """Weigering met een vaste foutcode en de geldende regel."""
 
     def __init__(self, message: str, code: str, rule: str | None = None) -> None:
         super().__init__(message)
@@ -87,7 +87,7 @@ def _info(user) -> dict[str, Any]:
 
 
 def _out(hass: HomeAssistant, user) -> dict[str, Any]:
-    """v1.49.0: info plus rol."""
+    """Info plus rol."""
     from . import roles
     return {**_info(user), "role": roles.role(hass, user)}
 
@@ -150,7 +150,7 @@ async def _admins_left(hass: HomeAssistant, without) -> int:
 
 async def async_execute(hass: HomeAssistant, kind: str, cmd: dict) -> dict[str, Any]:
     from . import roles
-    # v1.50.0: rolwijzigingen uit deze opdracht staan in het logboek als "via Work"
+    # Rolwijzigingen uit deze opdracht staan in het logboek als "via Work"
     token = roles.BRON.set("Work")
     uid = cmd.get("user_id")
     roles.work_begin(hass, uid)
@@ -189,7 +189,7 @@ async def _execute(hass: HomeAssistant, kind: str, cmd: dict) -> dict[str, Any]:
             name, group_ids=[GROUP_ID_ADMIN if admin else GROUP_ID_USER], local_only=local_only,
         )
         from . import roles
-        roles.work_begin(hass, user.id)  # v1.50.0: rol-logregel als "via Work"
+        roles.work_begin(hass, user.id)  # rol-logregel als "via Work"
         try:
             added = False
             try:
@@ -263,7 +263,7 @@ async def _execute(hass: HomeAssistant, kind: str, cmd: dict) -> dict[str, Any]:
         from . import roles
         user = await _get(hass, cmd)
         if roles.is_admin_group(user):
-            await roles.async_forget_user(hass, user.id)  # v1.49.0: superadmin, geen opgeslagen rol
+            await roles.async_forget_user(hass, user.id)  # superadmin, geen opgeslagen rol
         await roles.async_apply_sidebar(hass, user)
         return _out(hass, user)
 

@@ -85,7 +85,7 @@ ok("Manifest 1.53.0: PWA, geen HA-app", man.prefer_related_applications === fals
   const ic = man.icons || [];
   const any = ic.filter((i) => i.purpose === "any").map((i) => i.sizes).sort().join();
   const mask = ic.filter((i) => i.purpose === "maskable").map((i) => i.sizes).sort().join();
-  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.58\.0$/.test(i.src)), JSON.stringify(ic));
+  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.58\.1$/.test(i.src)), JSON.stringify(ic));
   const m512 = ic.find((i) => i.purpose === "maskable" && i.sizes === "512x512");
   ok("Manifest 1.51: maskable bestand klopt", !!m512 && (await bytes(m512.src)).equals(fs.readFileSync(path.join(COMP, "app-icon-maskable-512.png"))));
   ok("Manifest 1.51: themakleur petrol #04212b", String(man.theme_color).toLowerCase() === "#04212b" && String(man.background_color).toLowerCase() === "#04212b", man.theme_color + " " + man.background_color);
@@ -109,11 +109,11 @@ ok("Static maskable icoon vervangen", (await bytes("/static/icons/maskable_icon-
   const apple = fs.readFileSync(path.join(COMP, "app-icon-apple-180.png"));
   const link = (index.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*rel="apple-touch-icon"/) || []);
   const href = link[1] || link[2] || "";
-  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.58\.0$/.test(href) && (await bytes(href)).equals(apple), href);
+  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.58\.1$/.test(href) && (await bytes(href)).equals(apple), href);
   ok("iPhone: oud HA-adres geeft ook het iOS-icoon", (await bytes("/static/icons/favicon-apple-180x180.png")).equals(apple));
   ok("Safari: geen mask-icon meer in de HTML, oud adres geeft het app-icoon", !/rel="mask-icon"/.test(index) && (await bytes("/static/icons/mask-icon.svg")).equals(fs.readFileSync(path.join(COMP, "app-icon.svg"))));
   const lsvg = fs.readFileSync(path.join(COMP, "logo.svg"));
-  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.58.0")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
+  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.58.1")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
   ok("Index: theme-color petrol #04212b", /name="theme-color" content="#04212b"/i.test(index), (index.match(/name="theme-color"[^>]*/) || [""])[0]);
 }
 // v1.52.0: altijd licht, ook op een toestel in donkere modus
@@ -259,10 +259,10 @@ const ui = await page.evaluate(async () => {
 ok("UI: titel", ui.title.includes("Btechnics IOT"), ui.title);
 ok("UI: logo in zijbalk", ui.sidebarLogo);
 // v1.52.0: de JS mag de apple-touch-icon niet weghalen; zijbalk volgt het thema
-ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.58\.0$/.test(ui.appleLink), ui.appleLink);
+ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.58\.1$/.test(ui.appleLink), ui.appleLink);
 ok("UI 1.51: favicon enkel het Btechnics icoon", ui.iconLinks.length >= 1 && ui.iconLinks.every((h) => /^\/btechnics_branding\//.test(h)), JSON.stringify(ui.iconLinks));
 // v1.53.0: petrol zijbalkkop met het btechnics.be logo met baseline (witte tekst), petrol bovenbalk
-ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.58.0" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
+ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.58.1" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
 ok("UI 1.56.0: geen witte klantband zonder klantlogo of eigen tekst", ui.klantband === false, String(ui.klantband));
 ok("UI 1.55.1: geen lichte streep naast de petrol zijbalkkop", ui.shellRand === null || (ui.shellRand === "0px" && ui.sbLijn), JSON.stringify({ rand: ui.shellRand, lijn: ui.sbLijn }));
 ok("UI 1.56.1: actief item is een petrol pil met witte tekst, zonder streep", !!ui.sel && ui.sel.bg === "rgb(4, 33, 43)" && parseFloat(ui.sel.radius) >= 20 && ui.sel.schaduw === "none" && ui.sel.voor === "none" && ui.sel.h === 40 && ui.sel.tekst === "rgb(255, 255, 255)" && ui.sel.gewicht === "700" && ui.sel.icoon === "rgb(255, 255, 255)" && ui.sel.focusBg === "#04212B" && ui.sel.focusR === "999px" && ui.sel.overflow === "visible", JSON.stringify(ui.sel));
@@ -466,7 +466,7 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   await lp.goto(BASE + "/auth/authorize?response_type=code&client_id=" + encodeURIComponent(CLIENT_ID) + "&redirect_uri=" + encodeURIComponent(CLIENT_ID));
   await sleep(6000);
   const src = await lp.evaluate(() => document.querySelector(".content > .header img")?.getAttribute("src") || "");
-  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.58.0", src);
+  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.58.1", src);
   await c.close();
 }
 
@@ -812,13 +812,13 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   // v1.33.1: https verplicht (behalve lokaal adres)
   const fout = await setOpts({ ...ALLES, status_url: "http://work.btechnics.be/api/iot/status", status_token: "testsleutel" });
   ok("Status: http naar buiten geweigerd", fout.f.type === "form" && fout.f.errors && fout.f.errors.status_url === "status_url_https", JSON.stringify(fout.f.errors));
-  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.58.0" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
+  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.58.1" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
   {
     const sw = b.software || [];
     const own = sw.find((x) => x.kind === "custom" && x.domain === "btechnics_branding");
     const hacs = sw.find((x) => x.entity_id === "update.test_hacs_integratie");
     const fw = sw.find((x) => x.entity_id === "update.test_faalt");
-    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.58.0" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
+    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.58.1" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
   }
   ok("Status: geen sleutel in het bericht", !JSON.stringify(b).includes("testsleutel"));
   {
@@ -1001,29 +1001,29 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   ok("Gebruikers: verwijderen", U.u10 && U.u10.ok && !(await login("klanttest", "EenLangGenoegWachtwoord1")), JSON.stringify(U.u10));
   // v1.44.0: mailadres als gebruikersnaam (afspraak met de Work-app), 3 tot 64 tekens
   {
-    const lang = "jelle.cool+" + "a".repeat(41) + "@defrancq.be"; // 64 tekens
+    const lang = "test.namen+" + "a".repeat(41) + "@example.com"; // 64 tekens
     const teLang = "x" + lang; // 65 tekens
     U = await batch([
-      { id: "m1", type: "create_user", name: "Facilities", username: "facilities@defrancq.be" },
-      { id: "m2", type: "create_user", name: "Jelle", username: lang },
+      { id: "m1", type: "create_user", name: "Facilities", username: "facilities@example.com" },
+      { id: "m2", type: "create_user", name: "Lange naam", username: lang },
       { id: "m3", type: "create_user", name: "Te lang", username: teLang },
-      { id: "m4", type: "create_user", name: "Dubbel", username: "Facilities@Defrancq.be" },
-      { id: "m7", type: "create_user", name: "Spatie", username: "jan peeters@defrancq.be" },
+      { id: "m4", type: "create_user", name: "Dubbel", username: "Facilities@Example.com" },
+      { id: "m7", type: "create_user", name: "Spatie", username: "jan peeters@example.com" },
     ]);
     const f1 = U.m1 && U.m1.result, f2 = U.m2 && U.m2.result;
-    ok("Gebruikers: mailadres als gebruikersnaam", U.m1 && U.m1.ok && f1.username === "facilities@defrancq.be" && !!f1.password, JSON.stringify(U.m1 && { ...U.m1, result: { ...f1, password: "***" } }));
-    ok("Gebruikers: aanmelden met mailadres", !!f1 && (await login("facilities@defrancq.be", f1.password)));
-    ok("Gebruikers: aanmelden met mailadres in hoofdletters", !!f1 && (await login("Facilities@Defrancq.be", f1.password)));
+    ok("Gebruikers: mailadres als gebruikersnaam", U.m1 && U.m1.ok && f1.username === "facilities@example.com" && !!f1.password, JSON.stringify(U.m1 && { ...U.m1, result: { ...f1, password: "***" } }));
+    ok("Gebruikers: aanmelden met mailadres", !!f1 && (await login("facilities@example.com", f1.password)));
+    ok("Gebruikers: aanmelden met mailadres in hoofdletters", !!f1 && (await login("Facilities@Example.com", f1.password)));
     ok("Gebruikers: 64 tekens met + en punt", lang.length === 64 && U.m2 && U.m2.ok && f2.username === lang && (await login(lang, f2.password)), JSON.stringify(U.m2 && { ok: U.m2.ok, error: U.m2.error, len: lang.length }));
     ok("Gebruikers: 65 tekens geweigerd met code en regel", U.m3 && !U.m3.ok && U.m3.code === "username_invalid" && /64/.test(U.m3.regel || "") && /@/.test(U.m3.regel || ""), JSON.stringify(U.m3));
     ok("Gebruikers: spatie geweigerd met code", U.m7 && !U.m7.ok && U.m7.code === "username_invalid", JSON.stringify(U.m7));
     ok("Gebruikers: zelfde mailadres in hoofdletters is dubbel", U.m4 && !U.m4.ok && U.m4.code === "username_exists", JSON.stringify(U.m4));
     U = await batch([
-      { id: "m5", type: "update_user", user_id: f1.id, username: "facilitair@defrancq.be" },
+      { id: "m5", type: "update_user", user_id: f1.id, username: "facilitair@example.com" },
       { id: "m6", type: "update_user", user_id: f1.id, username: "geen geldig@adres" },
       { id: "m8", type: "update_user", user_id: f1.id, username: lang },
     ]);
-    ok("Gebruikers: gebruikersnaam wijzigen naar ander mailadres", U.m5 && U.m5.ok && U.m5.result.username === "facilitair@defrancq.be" && (await login("facilitair@defrancq.be", f1.password)) && !(await login("facilities@defrancq.be", f1.password)), JSON.stringify(U.m5));
+    ok("Gebruikers: gebruikersnaam wijzigen naar ander mailadres", U.m5 && U.m5.ok && U.m5.result.username === "facilitair@example.com" && (await login("facilitair@example.com", f1.password)) && !(await login("facilities@example.com", f1.password)), JSON.stringify(U.m5));
     ok("Gebruikers: ongeldige nieuwe gebruikersnaam met code", U.m6 && !U.m6.ok && U.m6.code === "username_invalid" && !!U.m6.regel, JSON.stringify(U.m6));
     ok("Gebruikers: nieuwe gebruikersnaam die al bestaat met code", U.m8 && !U.m8.ok && U.m8.code === "username_exists", JSON.stringify(U.m8));
     await batch([{ id: "m9", type: "delete_user", user_id: f1.id }, { id: "m10", type: "delete_user", user_id: f2.id }]);
