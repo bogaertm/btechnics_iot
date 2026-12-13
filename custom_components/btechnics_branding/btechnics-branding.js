@@ -36,7 +36,7 @@
 const BRAND = "Btechnics IOT";
 // v1.51.0: bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.57.0";
+const BT_VERSION = "1.58.0";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -853,6 +853,34 @@ function patchHeaders() {
   });
 }
 
+// v1.58.0: actief tabblad van een dashboard (bovenbalk petrol) als witte pil met petrol icoon of
+// tekst, de andere tabbladen gedimd (keuze Matthias 13/12, Voorstel C). HA tekende enkel een
+// dunne lijn onder het actieve tabblad en dimde de andere maar tot 80%: te weinig verschil.
+// De tabbladen (ha-tab-group-tab) staan in de shadow root van hui-root; alles gaat via ::part(base)
+// vanuit die shadow root. Gewone regels van buitenaf winnen van de gewone regels in het tabblad
+// zelf, ook van de hover-regel (color:currentColor, anders wit op wit). Niet in bewerkmodus: daar
+// zet HA zelf de maat van het actieve tabblad (padding 0, knoppen van 48px); de tabbladen staan dan
+// in .tab-bar, buiten bewerkmodus in .toolbar (review 1.58.0: div:not(.edit-mode) ving alles). Elke tab heeft
+// hoogte 56px (--header-height); 36px pil plus 2 x 10px marge houdt alle soorten tabbladen gelijk.
+// --indicator-color blijft ongemoeid: de scrollpijlen op de gsm gebruiken die kleur.
+const DASH_TABS_CSS =
+  ".toolbar ha-tab-group-tab{opacity:.7!important}" +
+  ".toolbar ha-tab-group-tab[active]{opacity:1!important;border-block-end-color:transparent!important}" +
+  ".toolbar ha-tab-group-tab::part(base){height:36px;box-sizing:border-box;" +
+  "padding:0 18px!important;margin:10px 4px!important;border-radius:999px}" +
+  ".toolbar ha-tab-group-tab[active]::part(base){background-color:#fff!important;color:#04212B!important}";
+function patchDashTabs() {
+  deepQuery(document, "hui-root").forEach(el => {
+    const sr = el.shadowRoot;
+    if (sr && !sr.querySelector("style.bt-dash-tabs")) {
+      const st = document.createElement("style");
+      st.className = "bt-dash-tabs";
+      st.textContent = DASH_TABS_CSS;
+      sr.appendChild(st);
+    }
+  });
+}
+
 function patchAllInner() {
   disableSurvey();
   patchCloud();
@@ -867,6 +895,7 @@ function patchAllInner() {
   patchColors();
   patchSubpages();
   patchHeaders();  // v1.56.1
+  patchDashTabs();  // v1.58.0
   patchTitle();
   deepReplaceText(document.body, "Home Assistant", BRAND);
   deepReplaceAttrs(document.body, "Home Assistant", BRAND);
