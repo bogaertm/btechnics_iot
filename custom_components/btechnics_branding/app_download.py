@@ -42,9 +42,11 @@ _PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IOT APP</title>
 <style>
+@font-face{font-family:Raleway;font-weight:400;font-display:swap;font-feature-settings:"lnum" 1;src:url("/btechnics_branding/fonts/Raleway-400.woff2?v=__V__") format("woff2")}
+@font-face{font-family:Raleway;font-weight:700;font-display:swap;font-feature-settings:"lnum" 1;src:url("/btechnics_branding/fonts/Raleway-700.woff2?v=__V__") format("woff2")}
 :root{--bg:#fafafa;--card:#fff;--text:#1d1a18;--muted:#5f5a55;--line:#e8e3df;--petrol:#04212B;--orange:#ED6928}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Raleway,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Raleway,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:lining-nums}
 main{max-width:560px;margin:0 auto;padding:32px 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
 .logo{display:block;height:64px;max-width:100%;margin:0 auto 24px}
@@ -53,9 +55,9 @@ h2{font-size:17px;margin:28px 0 10px}
 p{color:var(--muted);line-height:1.5;margin:0 0 18px}
 .buttons{display:flex;flex-direction:column;gap:12px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 18px;border-radius:12px;cursor:pointer;
-  font-weight:600;font-size:16px;font-family:inherit;text-decoration:none;border:2px solid var(--petrol);color:var(--petrol);background:transparent}
-.btn.main{background:var(--petrol);color:#fff}
-.btn:hover{filter:brightness(1.08)}
+  font-weight:700;font-size:16px;font-family:inherit;text-decoration:none;border:2px solid var(--petrol);color:var(--petrol);background:transparent}
+.btn.main{background:var(--orange);border-color:var(--orange);color:#16130F}
+@media (hover:hover){.btn:hover{background:#04212B0d}.btn.main:hover{background:#DB5B1C;border-color:#DB5B1C}}
 .btn svg{width:20px;height:20px;fill:currentColor}
 ol{margin:0 0 6px;padding-left:22px;line-height:1.7}
 ol li{padding-left:4px}
@@ -150,7 +152,7 @@ class AppDownloadView(HomeAssistantView):
                 "Cache-Control": "no-cache",
                 "X-Content-Type-Options": "nosniff",
                 # Enkel binnen HA zelf te tonen; geen externe scripts of bronnen
-                "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; "
+                "Content-Security-Policy": "default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; "
                 "script-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
                 "Referrer-Policy": "no-referrer",
             },

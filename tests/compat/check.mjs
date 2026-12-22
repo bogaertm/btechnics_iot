@@ -85,7 +85,7 @@ ok("Manifest 1.53.0: PWA, geen HA-app", man.prefer_related_applications === fals
   const ic = man.icons || [];
   const any = ic.filter((i) => i.purpose === "any").map((i) => i.sizes).sort().join();
   const mask = ic.filter((i) => i.purpose === "maskable").map((i) => i.sizes).sort().join();
-  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.59\.0$/.test(i.src)), JSON.stringify(ic));
+  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.60\.0$/.test(i.src)), JSON.stringify(ic));
   const m512 = ic.find((i) => i.purpose === "maskable" && i.sizes === "512x512");
   ok("Manifest 1.51: maskable bestand klopt", !!m512 && (await bytes(m512.src)).equals(fs.readFileSync(path.join(COMP, "app-icon-maskable-512.png"))));
   ok("Manifest 1.51: themakleur petrol #04212b", String(man.theme_color).toLowerCase() === "#04212b" && String(man.background_color).toLowerCase() === "#04212b", man.theme_color + " " + man.background_color);
@@ -109,11 +109,11 @@ ok("Static maskable icoon vervangen", (await bytes("/static/icons/maskable_icon-
   const apple = fs.readFileSync(path.join(COMP, "app-icon-apple-180.png"));
   const link = (index.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*rel="apple-touch-icon"/) || []);
   const href = link[1] || link[2] || "";
-  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.59\.0$/.test(href) && (await bytes(href)).equals(apple), href);
+  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.60\.0$/.test(href) && (await bytes(href)).equals(apple), href);
   ok("iPhone: oud HA-adres geeft ook het iOS-icoon", (await bytes("/static/icons/favicon-apple-180x180.png")).equals(apple));
   ok("Safari: geen mask-icon meer in de HTML, oud adres geeft het app-icoon", !/rel="mask-icon"/.test(index) && (await bytes("/static/icons/mask-icon.svg")).equals(fs.readFileSync(path.join(COMP, "app-icon.svg"))));
   const lsvg = fs.readFileSync(path.join(COMP, "logo.svg"));
-  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.59.0")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
+  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.60.0")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
   ok("Index: theme-color petrol #04212b", /name="theme-color" content="#04212b"/i.test(index), (index.match(/name="theme-color"[^>]*/) || [""])[0]);
 }
 // Pagina's van andere integraties houden hun eigen headers en cookies
@@ -274,10 +274,10 @@ const ui = await page.evaluate(async () => {
 ok("UI: titel", ui.title.includes("Btechnics IOT"), ui.title);
 ok("UI: logo in zijbalk", ui.sidebarLogo);
 // v1.52.0: de JS mag de apple-touch-icon niet weghalen; zijbalk volgt het thema
-ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.59\.0$/.test(ui.appleLink), ui.appleLink);
+ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.60\.0$/.test(ui.appleLink), ui.appleLink);
 ok("UI 1.51: favicon enkel het Btechnics icoon", ui.iconLinks.length >= 1 && ui.iconLinks.every((h) => /^\/btechnics_branding\//.test(h)), JSON.stringify(ui.iconLinks));
 // v1.53.0: petrol zijbalkkop met het btechnics.be logo met baseline (witte tekst), petrol bovenbalk
-ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.59.0" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
+ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.60.0" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
 ok("UI 1.56.0: geen witte klantband zonder klantlogo of eigen tekst", ui.klantband === false, String(ui.klantband));
 ok("UI 1.55.1: geen lichte streep naast de petrol zijbalkkop", ui.shellRand === null || (ui.shellRand === "0px" && ui.sbLijn), JSON.stringify({ rand: ui.shellRand, lijn: ui.sbLijn }));
 ok("UI 1.56.1: actief item is een petrol pil met witte tekst, zonder streep", !!ui.sel && ui.sel.bg === "rgb(4, 33, 43)" && parseFloat(ui.sel.radius) >= 20 && ui.sel.schaduw === "none" && ui.sel.voor === "none" && ui.sel.h === 40 && ui.sel.tekst === "rgb(255, 255, 255)" && ui.sel.gewicht === "700" && ui.sel.icoon === "rgb(255, 255, 255)" && ui.sel.focusBg === "#04212B" && ui.sel.focusR === "999px" && ui.sel.overflow === "visible", JSON.stringify(ui.sel));
@@ -332,7 +332,51 @@ ok("UI 1.53.0: zijbalkkop en bovenbalk petrol", ui.menuBg === "rgb(4, 33, 43)" &
 }
 // v1.53.0: het logo zegt al Btechnics; de tekst enkel als de klant een eigen tekst instelt
 ok("UI 1.53.0: geen standaardtekst onder het logo", ui.sidebarText === "", ui.sidebarText);
-ok("UI: petrol als primaire kleur", ui.primary.toLowerCase() === "#00222b", ui.primary);
+ok("UI: petrol als primaire kleur", ui.primary.toLowerCase() === "#04212b", ui.primary);
+// v1.60.0: huisstijl 2026 (statuskleuren, Raleway mee met de integratie, oranje hoofdknop)
+{
+  for (const w of [400, 500, 700]) {
+    const u = "/btechnics_branding/fonts/Raleway-" + w + ".woff2", f = await fetch(BASE + u);
+    ok("Huisstijl 1.60.0: Raleway " + w + " komt van de eigen server", f.status === 200 && Buffer.from(await f.arrayBuffer()).equals(fs.readFileSync(path.join(COMP, "fonts/Raleway-" + w + ".woff2"))), String(f.status));
+  }
+  const h = await page.evaluate(async () => {
+    const cs = getComputedStyle(document.documentElement), v = (n) => cs.getPropertyValue(n).trim().toLowerCase();
+    await customElements.whenDefined("ha-button"); await customElements.whenDefined("ha-alert");
+    const box = document.createElement("div");
+    box.innerHTML = '<ha-button appearance="accent">Bewaar 123</ha-button><ha-button appearance="accent" variant="danger">Wis</ha-button><ha-button appearance="plain">Annuleer</ha-button><ha-alert alert-type="error" title="Fout">Tekst</ha-alert><ha-alert alert-type="warning" title="Let op">Tekst</ha-alert>';
+    document.body.append(box);
+    await new Promise((r) => setTimeout(r, 1500));
+    const k = [...box.querySelectorAll("ha-button")].map((b) => { const s = getComputedStyle(b.shadowRoot.querySelector(".button")); return s.backgroundColor + " " + s.color; });
+    const m = [...box.querySelectorAll("ha-alert")].map((b) => getComputedStyle(b.shadowRoot.querySelector(".issue-type")).backgroundColor);
+    // een nieuwe knop is meteen juist, zonder eerst petrol te tonen
+    const n = document.createElement("ha-button"); n.setAttribute("appearance", "accent"); n.textContent = "Nieuw"; box.append(n); await n.updateComplete;
+    const nieuw = getComputedStyle(n.shadowRoot.querySelector(".button")).backgroundColor;
+    const geladen = (await document.fonts.load("400 16px Raleway")).length > 0;
+    const knopCijfers = getComputedStyle(n.shadowRoot.querySelector(".button")).fontVariantNumeric;
+    const font = getComputedStyle(box).fontFamily, cijfers = getComputedStyle(box).fontVariantNumeric;
+    box.remove();
+    return { knopCijfers, status: ["error", "warning", "success", "info"].map((n) => v("--" + n + "-color")).join(), k, m, nieuw, font, cijfers, geladen };
+  });
+  ok("Huisstijl 1.60.0: vier statuskleuren", h.status === "#b3132e,#9a5d06,#1b6b47,#04212b", h.status);
+  ok("Huisstijl 1.60.0: hoofdknop oranje, verwijderen rood, tweede knop zonder vlak", h.k[0] === "rgb(237, 105, 40) rgb(22, 19, 15)" && h.k[1] === "rgb(179, 19, 46) rgb(255, 255, 255)" && /^rgba\(0, 0, 0, 0\) rgb\(4, 33, 43\)$/.test(h.k[2]), JSON.stringify(h.k));
+  ok("Huisstijl 1.60.0: nieuwe knop meteen oranje", h.nieuw === "rgb(237, 105, 40)", h.nieuw);
+  // een gekozen knop in een groep is een keuze: petrol, niet oranje (Ontwikkelaarstools, Acties)
+  const gp = await ctx.newPage();
+  await gp.goto(BASE + "/developer-tools/action");
+  let groep = [];
+  for (let i = 0; i < 20 && !groep.length; i++) {
+    await sleep(2000);
+    groep = await (gp.evaluate(() => {
+      const out = [];
+      const walk = (r) => { for (const e of r.querySelectorAll("*")) { if (e.localName === "ha-button-toggle-group" && e.shadowRoot) for (const b of e.shadowRoot.querySelectorAll("ha-button")) if (b.shadowRoot?.querySelector(".button")) out.push(b.getAttribute("appearance") + " " + getComputedStyle(b.shadowRoot.querySelector(".button")).backgroundColor); if (e.shadowRoot) walk(e.shadowRoot); } };
+      walk(document); return out;
+    }).catch(() => []));
+  }
+  ok("Huisstijl 1.60.0: gekozen knop in een groep petrol", groep.length >= 2 && groep.filter((g) => g === "accent rgb(4, 33, 43)").length === 1 && !groep.some((g) => /237, 105, 40/.test(g)), JSON.stringify(groep));
+  await gp.close();
+  ok("Huisstijl 1.60.0: melding met zacht vlak", h.m.join() === "rgb(251, 233, 235),rgb(253, 241, 221)", h.m.join());
+  ok("Huisstijl 1.60.0: Raleway met gewone cijfers", /^"?Raleway/.test(h.font) && h.cijfers === "lining-nums" && h.knopCijfers === "lining-nums" && h.geladen, JSON.stringify([h.font, h.cijfers, h.knopCijfers, h.geladen]));
+}
 ok("UI: enquete uit", ui.survey);
 ok("UI: zelfcontrole zonder melding", ui.btIssues.length === 0, ui.btIssues.join("; "));
 {
@@ -426,6 +470,15 @@ ok("Zelfcontrole vraagt aanmelding", anon.status === 401, String(anon.status));
     if (!d) return null;
     return [...d.querySelectorAll("a.btn")].map((a) => ({ text: a.textContent.trim(), href: a.href, target: a.target }));
   });
+  const appStijl = await page.evaluate(async () => {
+    const find = (r) => { const f = r.querySelector("iframe"); if (f) return f; for (const el of r.querySelectorAll("*")) if (el.shadowRoot) { const x = find(el.shadowRoot); if (x) return x; } return null; };
+    const d = find(document)?.contentDocument;
+    if (!d) return null;
+    await d.fonts.load("400 16px Raleway"); await d.fonts.load("700 16px Raleway");
+    const k = d.createElement("a"); k.className = "btn main"; d.body.append(k); const s = d.defaultView.getComputedStyle(k);
+    const uit = { geladen: [...d.fonts].filter((f) => f.status === "loaded").length, knop: s.backgroundColor + " " + s.color }; k.remove(); return uit;
+  });
+  ok("Huisstijl 1.60.0: pagina IOT APP met Raleway en oranje hoofdknop", !!appStijl && appStijl.geladen === 2 && appStijl.knop === "rgb(237, 105, 40) rgb(22, 19, 15)", JSON.stringify(appStijl));
   ok("App: twee knoppen met de vaste links", !!knoppen && knoppen.length === 2 && knoppen.some((k) => k.text === "Download voor Mac" && k.href === MAC && k.target === "_blank") && knoppen.some((k) => k.text === "Download voor Windows" && k.href === WIN && k.target === "_blank"), JSON.stringify(knoppen));
   await page.screenshot({ path: (process.env.SHOT || "/tmp/bt.png").replace(/\.png$/, "_app.png") });
   // v1.53.0: installeren als app (PWA) per toestel, nooit de Home Assistant app
@@ -481,7 +534,7 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   await lp.goto(BASE + "/auth/authorize?response_type=code&client_id=" + encodeURIComponent(CLIENT_ID) + "&redirect_uri=" + encodeURIComponent(CLIENT_ID));
   await sleep(6000);
   const src = await lp.evaluate(() => document.querySelector(".content > .header img")?.getAttribute("src") || "");
-  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.59.0", src);
+  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.60.0", src);
   await c.close();
 }
 
@@ -827,13 +880,13 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   // v1.33.1: https verplicht (behalve lokaal adres)
   const fout = await setOpts({ ...ALLES, status_url: "http://work.btechnics.be/api/iot/status", status_token: "testsleutel" });
   ok("Status: http naar buiten geweigerd", fout.f.type === "form" && fout.f.errors && fout.f.errors.status_url === "status_url_https", JSON.stringify(fout.f.errors));
-  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.59.0" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
+  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.60.0" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
   {
     const sw = b.software || [];
     const own = sw.find((x) => x.kind === "custom" && x.domain === "btechnics_branding");
     const hacs = sw.find((x) => x.entity_id === "update.test_hacs_integratie");
     const fw = sw.find((x) => x.entity_id === "update.test_faalt");
-    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.59.0" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
+    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.60.0" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
   }
   ok("Status: geen sleutel in het bericht", !JSON.stringify(b).includes("testsleutel"));
   {

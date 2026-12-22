@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.59.0";
+const BT_VERSION = "1.60.0";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -446,13 +446,14 @@ function patchExternalLinks() {
   });
 }
 
-// Btechnics kleuren: petrol (app icoon) als primaire kleur, oranje als accent
+// Btechnics kleuren (huisstijl 2026): petrol als primaire kleur, oranje als accent.
+// 80 is petrol-zacht en 90 info-zacht uit de stijlgids, 50 haalt 6,4:1 op 95.
 const BT_COLORS = {
-  petrol: "#00222b", orange: "#ed6928", gold: "#f59e32",
+  petrol: "#04212b", orange: "#ed6928", gold: "#f59e32",
   scale: { // petrol tinten, 05 donker -> 95 licht
-    "05": "#000c10", "10": "#001820", "20": "#00222b", "30": "#003a4a",
-    "40": "#00222b", "50": "#0f6b85", "60": "#3f98b3", "70": "#7fbfd2",
-    "80": "#b7dbe6", "90": "#dde9ee", "95": "#eef4f6",
+    "05": "#020f14", "10": "#03181f", "20": "#04212b", "30": "#0b3a4a",
+    "40": "#04212b", "50": "#1f6076", "60": "#4d8699", "70": "#8bacb7",
+    "80": "#c9d6da", "90": "#e3ebed", "95": "#f1f5f6",
   },
 };
 
@@ -493,7 +494,7 @@ function patchColors() {
     "--dark-primary-color": dark ? BT_COLORS.scale["60"] : BT_COLORS.scale["10"],
     "--darker-primary-color": dark ? BT_COLORS.scale["50"] : BT_COLORS.scale["05"],
     "--light-primary-color": dark ? BT_COLORS.scale["30"] : BT_COLORS.scale["80"],
-    "--rgb-primary-color": dark ? "127, 191, 210" : "0, 34, 43",
+    "--rgb-primary-color": dark ? "139, 172, 183" : "4, 33, 43",
     "--accent-color": BT_COLORS.orange,
     "--rgb-accent-color": "237, 105, 40",
     "--ha-color-text-link": primary,
@@ -503,11 +504,101 @@ function patchColors() {
     "--app-header-border-bottom": "none",
     "--sidebar-selected-icon-color": "#04212B",
     "--sidebar-selected-text-color": "#04212B",
+    // Statuskleuren van de huisstijl. HA gebruikt ze voor meldingen, meters en iconen.
+    "--error-color": "#b3132e", "--rgb-error-color": "179, 19, 46",
+    "--warning-color": "#9a5d06", "--rgb-warning-color": "154, 93, 6",
+    "--success-color": "#1b6b47", "--rgb-success-color": "27, 107, 71",
+    "--info-color": "#04212b", "--rgb-info-color": "4, 33, 43",
+    // Knop Verwijderen en foute velden nemen bij HA een eigen rood
+    "--ha-color-fill-danger-loud-resting": "#b3132e",
+    "--ha-color-fill-danger-loud-hover": "#8f0f25",
+    "--ha-color-fill-danger-loud-active": "#8f0f25",
+    "--ha-color-on-danger-normal": "#b3132e",
+    "--ha-color-border-danger-normal": "#b3132e",
+    "--ha-font-family-body": "Raleway, Roboto, Noto, sans-serif",
   };
   for (const k in BT_COLORS.scale) vars["--ha-color-primary-" + k] = BT_COLORS.scale[k];
   for (const k in vars) {
     if (root.style.getPropertyValue(k) !== vars[k]) root.style.setProperty(k, vars[k]);
   }
+}
+
+// Raleway komt mee met de integratie, geen externe server. De HTML van HA zet Roboto vast
+// op body, dus de variabele --ha-font-family-body alleen volstaat niet. Raleway heeft van zichzelf
+// cijfers met staarten: lnum geeft gewone cijfers. In de font-face zelf, want de browser zet
+// font-variant-numeric op elke <button> terug en HA gebruikt op enkele plaatsen tabular-nums.
+// Na een update staat dit script er al voor de herstart, de lettertypes pas erna: lukt het laden
+// niet, dan om de 5 minuten opnieuw proberen (een tablet aan de muur herlaadt niet vanzelf).
+let fontAt = 0;
+function patchFont() {
+  const oud = document.getElementById("bt-font");
+  if (oud) {
+    if (Date.now() - fontAt < 300000 || ![...document.fonts].some(f => /Raleway/.test(f.family) && f.status === "error")) return;
+    oud.remove();
+  }
+  fontAt = Date.now();
+  // de browser onthoudt een mislukt adres: bij een nieuwe poging een ander adres
+  const poging = oud ? "&p=" + fontAt : "";
+  const st = document.createElement("style");
+  st.id = "bt-font";
+  st.textContent = [400, 500, 700].map(w => '@font-face{font-family:Raleway;font-style:normal;font-weight:' + w +
+    ';font-display:swap;font-feature-settings:"lnum" 1;src:url("/btechnics_branding/fonts/Raleway-' + w +
+    '.woff2?v=' + BT_VERSION + poging + '") format("woff2")}').join("") +
+    "html{font-variant-numeric:lining-nums}body{font-family:var(--ha-font-family-body)!important}";
+  document.head.appendChild(st);
+}
+
+// Onderdelen van HA die de huisstijl niet via een variabele kunnen krijgen (keuze Matthias 22/12).
+const KNOP_PETROL = "--bt-knop:#04212b;--bt-knop-tekst:#fff;--bt-knop-druk:#0b3a4a";
+const PART_CSS = {
+  // Hoofdknop oranje met donkere tekst. Niet via --ha-color-fill-primary-loud: schakelaars en
+  // vakjes gebruiken die ook, en die blijven petrol.
+  "ha-button": ".button{font-variant-numeric:lining-nums}:host([variant=brand][appearance~=accent]) .button:not(.disabled){" +
+    "background-color:var(--bt-knop,#ed6928)!important;color:var(--bt-knop-tekst,#16130f)!important;font-weight:700}" +
+    ":host([variant=brand][appearance~=accent]) .button:not(.disabled):active{background-color:var(--bt-knop-druk,#db5b1c)!important}" +
+    "@media (hover:hover){:host([variant=brand][appearance~=accent]) .button:not(.disabled):hover{background-color:var(--bt-knop-druk,#db5b1c)!important}}",
+  // Een gekozen knop in een groep is een keuze en geen actie: petrol, zoals een schakelaar.
+  // Hetzelfde voor een keuzelijst als titel in de petrol bovenbalk (takenlijst, agenda op gsm).
+  "ha-button-toggle-group": ":host{" + KNOP_PETROL + "}",
+  // microfoon aan of uit bij een camera
+  "more-info-camera": ":host{" + KNOP_PETROL + "}",
+  "ha-top-app-bar-fixed": "::slotted([slot=title]){" + KNOP_PETROL + "}",
+  "ha-two-pane-top-app-bar-fixed": "::slotted([slot=title]){" + KNOP_PETROL + "}",
+  // Zacht vlak per status in plaats van de statuskleur op 12%. Het aanmeldscherm geeft de melding
+  // zelf een grijs vlak, dus ook daar ronde hoeken.
+  "ha-alert": ":host,.issue-type{border-radius:14px}.issue-type:after{display:none}" +
+    ".issue-type.error{background-color:#fbe9eb}.issue-type.warning{background-color:#fdf1dd}" +
+    ".issue-type.success{background-color:#e5f2ea}.issue-type.info{background-color:#e3ebed}",
+  // In een meter ligt de waarschuwing te dicht bij het rood (1,3:1). Goud haalt 3,2:1.
+  "ha-gauge": ":host{--warning-color:#f59e32}",
+  // Voor browsers die lnum in de font-face niet kennen (zoals bij ha-button)
+  "ha-assist-chip": "*{font-variant-numeric:lining-nums}",
+};
+// Eerst in de klasse zelf (Lit: elementStyles), zodat nieuwe knoppen meteen juist zijn en niet
+// kort petrol tonen. Wat al bestond, krijgt een gewoon style-element. Een iframe (HACS) blijft
+// ongemoeid: daar gelden onze kleuren en ons lettertype ook niet.
+const partSheets = {};
+for (const tag in PART_CSS) {
+  customElements.whenDefined(tag).then(() => {
+    try {
+      const C = customElements.get(tag);
+      if (!Array.isArray(C.elementStyles)) return;
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(PART_CSS[tag]);
+      C.elementStyles = [...C.elementStyles, sheet];
+      partSheets[tag] = sheet;
+    } catch(e) {}
+  });
+}
+function patchParts() {
+  deepQuery(document, Object.keys(PART_CSS).join(",")).forEach(el => {
+    const sr = el.shadowRoot, tag = el.localName;
+    if (!sr || el.ownerDocument !== document || (sr.adoptedStyleSheets || []).includes(partSheets[tag]) || sr.querySelector("style.bt-part")) return;
+    const st = document.createElement("style");
+    st.className = "bt-part";
+    st.textContent = PART_CSS[tag];
+    sr.appendChild(st);
+  });
 }
 
 // Zoom van de hele interface, apart voor mobiel en desktop (instelbaar in opties)
@@ -868,6 +959,8 @@ function patchAllInner() {
   patchInlineLogos();
   patchExternalLinks();
   patchColors();
+  patchFont();
+  patchParts();
   patchSubpages();
   patchHeaders();
   patchDashTabs();
@@ -944,6 +1037,7 @@ async function disableSurvey() {
 (async () => {
   purgeHaCaches();
   patchColors();
+  patchFont();
   patchLaunchScreen();
   patchTitle();
   patchFavicon();
