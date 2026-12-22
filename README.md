@@ -41,7 +41,7 @@ In de opties staat **Automatische updates** (standaard uit). Aan betekent: elke 
 - Back-up voor elke update die dat ondersteunt (Core, OS, apps).
 - Geen updates zolang de zelfcontrole een probleem met de branding meldt. Ze blijven dan zichtbaar, zodat je ziet dat er iets klaarstaat.
 - Core en OS herstarten het systeem, dus hoogstens een van beide per nacht. Na HACS updates volgt een herstart.
-- Voor elke run worden de eigen repositories ververst in de Marktplaats of HACS. Een nieuwe versie komt zo de eerstvolgende nacht al mee.
+- De eigen repositories worden ververst in de Marktplaats of HACS: om de 12 uur, 10 minuten na elke start van Home Assistant en voor elke run. Lukt het niet, dan volgt na een uur een nieuwe poging, daarna telkens trager. Dat gebeurt ook als automatische updates uit staan. Een nieuwe versie komt zo de eerstvolgende nacht al mee.
 - Een update die je zelf overslaat, wordt nooit automatisch geinstalleerd.
 - Wat er gebeurd is, staat in Activiteit onder "Btechnics IOT updates".
 - Updates die automatisch geinstalleerd worden, zijn verborgen: geen bolletje in de zijbalk en niet bovenaan Instellingen. Mislukt dezelfde versie 2 keer, dan wordt ze niet meer geprobeerd, komt ze weer tevoorschijn en verschijnt er een melding onder Reparaties. Updates die niet automatisch kunnen, blijven altijd zichtbaar.

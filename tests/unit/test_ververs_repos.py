@@ -64,5 +64,71 @@ check("Fout of onbereikbaar GitHub houdt de rest niet tegen", out["ververst"] ==
 check("Geen Marktplaats en geen HACS: niets doen", ververs() == {"ververst": [], "fouten": []})
 check("Marktplaats anders opgebouwd: fout gemeld, geen crash", len(ververs(marktplaats=NS())["fouten"]) == 1)
 
+
+
+# Om de 12 uur zoeken
+async def reeks():
+    gepland, gestopt = [], []
+
+    def later(hass, wacht, fn):
+        item = (wacht, fn)
+        gepland.append(item)
+        return lambda: gestopt.append(item)
+
+    echt, au.async_call_later = au.async_call_later, later
+    try:
+        eigen = Repo("eigen")
+        obj, _ = winkel("list_installed", [eigen])
+        hass = NS(data={}, config_entries=NS(async_loaded_entries=lambda d: [NS(runtime_data=obj)]))
+        au.async_start_polling(hass)
+        check("Zoeken: eerste keer 10 minuten na de start", [w for w, _ in gepland] == [au.timedelta(minutes=10)] and eigen.keer == 0)
+        await gepland[-1][1](None)
+        check("Zoeken: daarna om de 12 uur", gepland[-1][0] == au.timedelta(hours=12) and eigen.keer == 1, str((gepland, eigen.keer)))
+        uur = lambda: gepland[-1][0] / au.timedelta(hours=1)
+        async with au._lock(hass):
+            await gepland[-1][1](None)
+        check("Zoeken: niet tijdens een run, een uur later opnieuw", eigen.keer == 1 and uur() == 1, str((eigen.keer, uur())))
+
+        bezig, meest, gewoon = 0, 0, eigen.update_repository
+
+        async def traag(**kw):
+            nonlocal bezig, meest
+            bezig += 1
+            meest = max(meest, bezig)
+            await asyncio.sleep(0.05)
+            bezig -= 1
+            await gewoon(**kw)
+
+        eigen.update_repository = traag
+        await asyncio.gather(au.async_refresh_custom_repos(hass), gepland[-1][1](None))
+        check("Zoeken: nooit twee verversingen tegelijk", eigen.keer == 3 and meest == 1, str((eigen.keer, meest)))
+
+        eigen.fout = RuntimeError("GitHub")
+        wachten = []
+        for _ in range(6):
+            await gepland[-1][1](None)
+            wachten.append(uur())
+        check("Zoeken: bij een fout vroeger opnieuw, telkens trager", wachten == [1, 2, 4, 8, 12, 12], str(wachten))
+        lopend = asyncio.create_task(gepland[-1][1](None))
+        await asyncio.sleep(0.01)
+        au.async_stop_polling(hass)
+        aantal = len(gepland)
+        await lopend
+        check("Zoeken: gestopt tijdens het zoeken blijft gestopt", len(gepland) == aantal and au._DATA_POLL not in hass.data)
+        eigen.fout = None
+        au.async_start_polling(hass)
+        eerste = gepland[-1]
+        au.async_start_polling(hass)
+        check("Zoeken: twee keer starten geeft een reeks", eerste in gestopt and gepland[-1] not in gestopt)
+        await gepland[-1][1](None)
+        check("Zoeken: gelukt, terug om de 12 uur", uur() == 12, str(uur()))
+        au.async_stop_polling(hass)
+        check("Zoeken: stopt bij uitschakelen", gepland[-1] in gestopt and au._DATA_POLL not in hass.data)
+    finally:
+        au.async_call_later = echt
+
+
+asyncio.run(reeks())
+
 print("RESULTAAT", "FOUTEN: " + ", ".join(fails) if fails else "ALLES OK")
 sys.exit(1 if fails else 0)

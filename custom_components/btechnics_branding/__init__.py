@@ -702,7 +702,7 @@ def _health(hass) -> dict:
 # combinatie van HA en Btechnics IOT meldt dat alles werkt, is die versie
 # bevestigd. Latere probleemmeldingen van een enkel scherm op een bevestigde
 # versie worden genegeerd (enkel gelogd). Na een update begint het opnieuw.
-_BT_VERSION = "1.58.3"
+_BT_VERSION = "1.59.0"
 _HEALTH_STORE = f"{DOMAIN}.health"
 
 
@@ -909,6 +909,7 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
 
     auto_update.register_services(hass, lambda: dict(entry.options))
     auto_update.async_schedule(hass, dict(entry.options))
+    auto_update.async_start_polling(hass)
     await auto_update.async_setup_visibility(hass, lambda: dict(entry.options))
     status.register_services(hass, lambda: dict(entry.options))
     await status.async_setup(hass, lambda: dict(entry.options))
@@ -936,6 +937,7 @@ async def async_update_listener(hass: HomeAssistant, entry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry) -> bool:
     auto_update.async_unschedule(hass)
+    auto_update.async_stop_polling(hass)
     auto_update.async_teardown_visibility(hass)
     status.async_teardown(hass)
     remote.async_teardown(hass)

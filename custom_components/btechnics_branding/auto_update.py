@@ -41,7 +41,7 @@ from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_track_point_in_time, async_track_time_change
+from homeassistant.helpers.event import async_call_later, async_track_point_in_time, async_track_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -68,6 +68,8 @@ _DATA_VIS_UNSUB = "btechnics_branding_update_vis_unsub"
 _DATA_LOCK = "btechnics_branding_update_lock"
 _DATA_GETOPTS = "btechnics_branding_update_getopts"
 _DATA_DEFER = "btechnics_branding_restart_deferred"
+_DATA_POLL = "btechnics_branding_store_poll"
+_DATA_REFRESH_LOCK = "btechnics_branding_store_refresh_lock"
 _DATA_INSTALLING = "btechnics_branding_update_installing"
 MAX_ATTEMPTS = 2
 FAILED_ISSUE_PREFIX = "update_failed_"
@@ -606,6 +608,12 @@ def _custom_repos(store: Any) -> list:
 
 async def async_refresh_custom_repos(hass: HomeAssistant) -> dict:
     """Ververs de eigen repositories in de Marktplaats of HACS. Faalt nooit."""
+    # Een tegelijk: de controle om de 12 uur en een run kunnen samenvallen
+    async with hass.data.setdefault(_DATA_REFRESH_LOCK, asyncio.Lock()):
+        return await _async_refresh_custom_repos(hass)
+
+
+async def _async_refresh_custom_repos(hass: HomeAssistant) -> dict:
     out: dict[str, Any] = {"ververst": [], "fouten": []}
     try:
         if (store := _store(hass)) is None:
@@ -639,6 +647,53 @@ async def async_refresh_custom_repos(hass: HomeAssistant) -> dict:
     if out["ververst"] or out["fouten"]:
         _LOGGER.info("BT auto-update: eigen repositories ververst: %s", out)
     return out
+
+
+# Om de 12 uur nieuwe versies zoeken, ook zonder automatische updates: zo staat een
+# nieuwe versie ook overdag klaar. Enkel zoeken; installeren gebeurt hier nooit.
+# De eerste keer kort na de start, want een herstart begint opnieuw te tellen.
+POLL_FIRST = timedelta(minutes=10)
+POLL_INTERVAL = timedelta(hours=12)
+POLL_RETRY = timedelta(hours=1)
+
+
+@callback
+def async_start_polling(hass: HomeAssistant) -> None:
+    async_stop_polling(hass)
+
+    retry = POLL_RETRY
+
+    @callback
+    def _plan(wait: timedelta) -> Any:
+        hass.data[_DATA_POLL] = unsub = async_call_later(hass, wait, _poll)
+        return unsub
+
+    async def _poll(_now: datetime) -> None:
+        nonlocal retry
+        # Eerst de volgende plannen: een fout of een trage GitHub mag de reeks niet stoppen
+        unsub = _plan(POLL_INTERVAL)
+        if _lock(hass).locked():  # een installatie of run bezig
+            unsub()
+            _plan(POLL_RETRY)
+            return
+        out = await async_refresh_custom_repos(hass)
+        if not out["fouten"]:
+            retry = POLL_RETRY
+            return
+        # GitHub onbereikbaar zet de update op niet beschikbaar: vroeger opnieuw, telkens trager.
+        # Niet als er intussen gestopt of herstart is.
+        if hass.data.get(_DATA_POLL) is unsub:
+            unsub()
+            _plan(retry)
+            retry = min(retry * 2, POLL_INTERVAL)
+
+    _plan(POLL_FIRST)
+
+
+@callback
+def async_stop_polling(hass: HomeAssistant) -> None:
+    if unsub := hass.data.pop(_DATA_POLL, None):
+        unsub()
 
 
 def _lock(hass: HomeAssistant) -> asyncio.Lock:
