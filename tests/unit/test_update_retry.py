@@ -46,7 +46,7 @@ reg = MagicMock(); reg.async_get = lambda eid: Ent()
 au.er.async_get = lambda h: reg
 au._branding_broken = lambda h: False
 async def no_refresh(h): return {"fouten": []}
-au.async_refresh_hacs_custom = no_refresh
+au.async_refresh_custom_repos = no_refresh
 au.async_dispatcher_send = lambda *a, **k: None
 au.BACKUP_RETRY_WAIT = 0.05
 au.BACKUP_POLL = 0.01

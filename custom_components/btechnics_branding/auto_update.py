@@ -568,49 +568,66 @@ def _log(hass: HomeAssistant, message: str) -> None:
         pass
 
 
-# HACS kijkt eigen (custom) repositories, zoals btechnics_iot,
-# btechnics_toegang en btechnics_vto, maar elke 48 uur na: een interval dat
-# bij elke herstart opnieuw begint (hacs/base.py, async_update_downloaded_custom_repositories,
-# timedelta(hours=48)). Een installatie die vaker herstart, zag nieuwe versies
-# nooit (een klant bleef op 1.40.0 staan). Daarom vragen we HACS zelf om
-# die repositories te verversen, net zoals de knop "Opnieuw laden" in HACS
-# (websocket hacs/repository/refresh).
-_HACS_REFRESH_TIMEOUT = 60
+# HACS en de Marktplaats (HA 2026.11 en later) kijken eigen (custom) repositories,
+# zoals btechnics_iot, btechnics_toegang en btechnics_vto, maar elke 48 uur na.
+# Zonder gekoppeld GitHub-account doet de Marktplaats dat zelfs nooit
+# (base.py, startup_tasks). Een nieuwe versie kwam zo pas dagen later binnen of
+# helemaal niet. Daarom vragen we zelf om die repositories te verversen, net
+# zoals de knop "Opnieuw laden" (websocket hacs/repository/refresh en
+# marketplace/repository/refresh).
+_STORE_REFRESH_TIMEOUT = 60
 
 
-async def async_refresh_hacs_custom(hass: HomeAssistant) -> dict:
-    """Ververs de gedownloade custom repositories in HACS. Faalt nooit."""
+def _store(hass: HomeAssistant) -> Any | None:
+    """De Marktplaats als die geladen is, anders HACS, anders None."""
+    for entry in hass.config_entries.async_loaded_entries("marketplace"):
+        if (marketplace := getattr(entry, "runtime_data", None)) is not None:
+            return marketplace
+    return hass.data.get("hacs")
+
+
+def _custom_repos(store: Any) -> list:
+    """Geinstalleerde repositories die niet in de standaardlijst staan."""
+    repos = store.repositories
+    # De Marktplaats noemt het list_installed, HACS list_downloaded
+    installed = repos.list_installed if hasattr(repos, "list_installed") else repos.list_downloaded
+    return [r for r in installed if not repos.is_default(str(r.data.id))]
+
+
+async def async_refresh_custom_repos(hass: HomeAssistant) -> dict:
+    """Ververs de eigen repositories in de Marktplaats of HACS. Faalt nooit."""
     out: dict[str, Any] = {"ververst": [], "fouten": []}
-    hacs = hass.data.get("hacs")
-    repos_obj = getattr(hacs, "repositories", None) if hacs is not None else None
-    if repos_obj is None:
-        return out
     try:
-        repos = [r for r in repos_obj.list_downloaded
-                 if not repos_obj.is_default(str(r.data.id))]
+        if (store := _store(hass)) is None:
+            return out
+        repos = _custom_repos(store)
     except Exception as err:  # noqa: BLE001
         out["fouten"].append(f"lijst: {err}")
         return out
     for repo in repos:
         name = getattr(getattr(repo, "data", None), "full_name", "?")
         try:
-            async with asyncio.timeout(_HACS_REFRESH_TIMEOUT):
+            async with asyncio.timeout(_STORE_REFRESH_TIMEOUT):
                 await repo.update_repository(ignore_issues=True, force=True)
-            out["ververst"].append(name)
+            # De Marktplaats slikt een onbereikbaar GitHub in en zet enkel deze vlag
+            if getattr(repo, "unreachable", False):
+                out["fouten"].append(f"{name}: niet bereikbaar op GitHub")
+            else:
+                out["ververst"].append(name)
         except Exception as err:  # noqa: BLE001
             out["fouten"].append(f"{name}: {err or type(err).__name__}")
     try:
-        await hacs.data.async_write()
+        await store.data.async_write()
     except Exception:  # noqa: BLE001
         pass
-    for coordinator in (getattr(hacs, "coordinators", None) or {}).values():
+    for coordinator in (getattr(store, "coordinators", None) or {}).values():
         try:
             coordinator.async_update_listeners()
         except Exception:  # noqa: BLE001
             pass
     await asyncio.sleep(1)  # update-entiteiten hun nieuwe toestand laten schrijven
     if out["ververst"] or out["fouten"]:
-        _LOGGER.info("BT auto-update: HACS custom repositories ververst: %s", out)
+        _LOGGER.info("BT auto-update: eigen repositories ververst: %s", out)
     return out
 
 
@@ -652,9 +669,9 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
         _bewaar()
         return result
 
-    refresh = await async_refresh_hacs_custom(hass)
+    refresh = await async_refresh_custom_repos(hass)
     if refresh["fouten"]:
-        _log(hass, "HACS verversen deels mislukt: " + "; ".join(refresh["fouten"])[:300])
+        _log(hass, "eigen integraties verversen deels mislukt: " + "; ".join(refresh["fouten"])[:300])
     todo, skipped = plan(hass, options, details)
     result["skipped"] = skipped
     if not todo:
@@ -958,7 +975,7 @@ def register_services(hass: HomeAssistant, get_options) -> None:
     async def _run(call: ServiceCall) -> dict:
         options = get_options()
         if call.data.get("dry_run", False):
-            await async_refresh_hacs_custom(hass)
+            await async_refresh_custom_repos(hass)
             todo, skipped = plan(hass, options)
             return {
                 "zou_installeren": [f"{u['name']} {u['from']} naar {u['to']}" for u in todo],

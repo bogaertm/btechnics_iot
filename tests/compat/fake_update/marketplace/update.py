@@ -26,7 +26,7 @@ class _Coord:
         self.ent.async_write_ha_state()
 
 
-async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
+async def async_setup_entry(hass, entry, async_add_entities):
     ent = FakeHacsUpdate()
     async_add_entities([ent])
     hass.data["bt_fake_hacs"] = {"refreshes": 0, "bump": False}
@@ -36,15 +36,13 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
     async def _write():
         return None
 
-    # Geen hass.data["hacs"]: de Marktplaats ververst zelf, wij doen niets
-    _unused = SimpleNamespace(
-        repositories=SimpleNamespace(
-            list_downloaded=[custom, default],
-            is_default=lambda rid: rid == "222",
-        ),
-        data=SimpleNamespace(async_write=_write),
-        coordinators={"integration": _Coord(ent)},
+    # Zelfde vorm als MarketplaceManager: list_installed i.p.v. list_downloaded
+    entry.runtime_data.repositories = SimpleNamespace(
+        list_installed=[custom, default],
+        is_default=lambda rid: rid == "222",
     )
+    entry.runtime_data.data = SimpleNamespace(async_write=_write)
+    entry.runtime_data.coordinators = {"integration": _Coord(ent)}
 
     async def _nieuw(call):
         ent._attr_latest_version = "v1.1.0"

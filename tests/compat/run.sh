@@ -19,7 +19,7 @@ cat > "$WORK/config/configuration.yaml" <<YAML
 default_config:
 update:
   - platform: bt_fake
-  - platform: ${STORE}
+$([ "$STORE" = hacs ] && echo "  - platform: hacs" || echo "marketplace:")
 btechnics_toegang:
 logger:
   default: warning
