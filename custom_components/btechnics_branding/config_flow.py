@@ -54,9 +54,16 @@ def _save_uploaded_logo(hass, file_id: str) -> str | None:
         ext = uploaded.suffix.lower()
         if ext not in CUSTOMER_LOGO_EXT:
             return None
+        # Eerst volledig kopieren: mislukt dat, dan blijft het vorige logo staan
+        new = target_dir / "nieuw_logo.tmp"
+        try:
+            shutil.copyfile(uploaded, new)
+        except OSError:
+            new.unlink(missing_ok=True)
+            raise
         _remove_customer_logo(hass)
         target = target_dir / f"customer_logo{ext}"
-        shutil.copyfile(uploaded, target)
+        new.replace(target)
         return target.name
 
 
@@ -118,11 +125,9 @@ class BtechnicsBrandingOptionsFlow(config_entries.OptionsFlow):
             if not _status_url_ok(options.get("status_url", "")):
                 errors["status_url"] = "status_url_https"
 
-            if remove:
-                await self.hass.async_add_executor_job(_remove_customer_logo, self.hass)
-                options.pop("customer_logo_file", None)
-
-            if file_id:
+            # Eerst de velden nakijken: anders is het logo al weg of vervangen terwijl
+            # de instellingen niet bewaard worden
+            if file_id and not errors:
                 try:
                     name = await self.hass.async_add_executor_job(
                         _save_uploaded_logo, self.hass, file_id
@@ -134,6 +139,11 @@ class BtechnicsBrandingOptionsFlow(config_entries.OptionsFlow):
                     options["customer_logo_file"] = name
                 else:
                     errors["customer_logo"] = "invalid_logo"
+
+            # Een nieuw logo vervangt het vorige al
+            if remove and not file_id and not errors:
+                await self.hass.async_add_executor_job(_remove_customer_logo, self.hass)
+                options.pop("customer_logo_file", None)
 
             if not errors:
                 return self.async_create_entry(title="", data=options)

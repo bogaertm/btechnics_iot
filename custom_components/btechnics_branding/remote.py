@@ -294,7 +294,7 @@ async def _execute(hass: HomeAssistant, entry, cmd: dict) -> tuple[bool, Any]:
         res = await async_check_ha_config_file(hass)
         if res.errors:
             raise ValueError("configuratie bevat fouten, geen herstart: "
-                             + "; ".join(str(e.message)[:200] for e in res.errors[:5]))
+                             + "; ".join(status._clean(e.message)[:200] for e in res.errors[:5]))  # noqa: SLF001
         # De herstart zelf volgt in _run_one, pas nadat het resultaat vertrokken is
         return True, {"herstart_over_s": _RESTART_DELAY, "herstart": True}
 
@@ -305,7 +305,8 @@ async def _execute(hass: HomeAssistant, entry, cmd: dict) -> tuple[bool, Any]:
             data = await users.async_execute(hass, kind, cmd)
         except Exception as err:
             ref = {"user_id": cmd.get("user_id"), "username": cmd.get("username"), "name": cmd.get("name")}
-            _notify_users(hass, kind, {k: str(v)[:60] for k, v in ref.items() if v}, cmd["id"], str(err))
+            _notify_users(hass, kind, {k: str(v)[:60] for k, v in ref.items() if v}, cmd["id"],
+                          status._clean(str(err)) or type(err).__name__)  # noqa: SLF001
             raise
         _notify_users(hass, kind, data, cmd["id"])
         return True, data
@@ -377,7 +378,8 @@ async def _run_one(hass: HomeAssistant, entry, cmd: dict) -> tuple | None:
         ok, data = False, str(err)
         extra = {"code": err.code, **({"regel": err.rule} if err.rule else {})}
     except Exception as err:  # noqa: BLE001
-        ok, data = False, str(err) or type(err).__name__
+        # Kan tekst van HA of een andere integratie bevatten: maskeren zoals de logs in de status
+        ok, data = False, status._clean(str(err))[:800] or type(err).__name__  # noqa: SLF001
     _LOGGER.info("BT op afstand: %s %s -> %s", str(kind)[:40], cmd_id, "ok" if ok else data)
     auto_update._log(hass, f"op afstand: {str(kind)[:40]} {'gelukt' if ok else 'mislukt: ' + str(data)[:200]}")  # noqa: SLF001
     sent = await _post_result(hass, dict(entry.options), cmd_id, ok, data, extra)

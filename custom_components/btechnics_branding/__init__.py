@@ -68,7 +68,7 @@ _FAVICON_ICO_FILE = str(_DIR / "favicon.ico")
 _FAVICON_ICO_URL = "/btechnics_branding/favicon.ico"
 _APPLE_PNG_RE = re.compile(r"/static/icons/favicon-apple-\d+x\d+\.png")
 _MASK_SVG_HA = "/static/icons/mask-icon.svg"
-_MASK_LINK_RE = re.compile(r'<link[^>]*rel="mask-icon"[^>]*>\s*')
+_MASK_LINK_RE = re.compile(r'<link[^<>]*rel="mask-icon"[^<>]*>\s*')
 _ICON_PNG_RE = re.compile(r"/static/icons/(?:favicon-\d+x\d+|maskable_icon-\d+x\d+)\.png")
 _BRAND_LOGO_FILE = str(_DIR / "brand" / "logo.png")
 _BRAND_DARK_LOGO_FILE = str(_DIR / "brand" / "dark_logo.png")
@@ -77,7 +77,7 @@ _API_URL = "/api/btechnics_branding/config"
 _LAUNCH_LOGO_HA = "/static/images/home-assistant-logo-loading.svg"
 _BT_PETROL = "#04212b"  # kleur van de tegel van het app-icoon
 _HA_THEME_COLOR = "#2980b9"
-_ITUNES_RE = re.compile(r'<meta name="apple-itunes-app"[^>]*>')
+_ITUNES_RE = re.compile(r'<meta name="apple-itunes-app"[^<>]*>')
 _HTML_REPLACE = (
     ("<title>Home Assistant</title>", "<title>Btechnics IOT</title>"),
     ('content="Home Assistant"', 'content="Btechnics IOT"'),
@@ -265,6 +265,11 @@ def _register_config_ws(hass) -> None:
     websocket_api.async_register_command(hass, _ws_config)
 
 
+# Horen bij de oude inhoud of zet aiohttp zelf opnieuw
+_BODY_HEADERS = {"content-type", "content-length", "content-encoding", "transfer-encoding",
+                 "etag", "last-modified", "accept-ranges"}
+
+
 def _patch_response(response, request_path: str, file_text: str | None = None):
     """
     Patcheer een HTML response.
@@ -272,6 +277,14 @@ def _patch_response(response, request_path: str, file_text: str | None = None):
     als voor FileResponse (content_type NIET ingesteld tot prepare()).
     """
     text = None
+
+    # Een pagina met een eigen CSP is niet van de HA-frontend (die heeft er geen), maar
+    # van een andere integratie. Onze scripts zou de browser daar toch blokkeren.
+    if "Content-Security-Policy" in response.headers:
+        return None
+    # Al gecomprimeerd: niet leesbaar, dus niet aanpassen
+    if "Content-Encoding" in response.headers:
+        return None
 
     # Geval 1 FileResponse: de handler las het bestand al in een executor
     file_path = getattr(response, "_path", None)
@@ -288,7 +301,11 @@ def _patch_response(response, request_path: str, file_text: str | None = None):
         for attr in ("_text", "_body", "body"):
             val = getattr(response, attr, None)
             if val:
-                text = val.decode("utf-8") if isinstance(val, bytes) else val
+                try:
+                    text = val.decode(response.charset or "utf-8") if isinstance(val, bytes) else val
+                except (UnicodeDecodeError, LookupError) as err:
+                    _LOGGER.debug("BT: tekst van %s niet leesbaar: %s", request_path, err)
+                    return None
                 break
 
     if not text or "<head>" not in text:
@@ -325,12 +342,23 @@ def _patch_response(response, request_path: str, file_text: str | None = None):
     patched = _ICON_PNG_RE.sub(f"{_ICON_192_URL}?v={_BT_VERSION}", patched)
     patched = patched.replace('"/static/icons/favicon.ico"', f'"{_FAVICON_ICO_URL}?v={_BT_VERSION}"')
     _LOGGER.debug("BT: HTML gepatcht voor %s (auth=%s)", request_path, is_auth)
-    return web.Response(
+    new = web.Response(
         text=patched,
         status=response.status,
         content_type="text/html",
         charset="utf-8",
     )
+    # Headers en cookies van de oorspronkelijke pagina houden (bv. Cache-Control: no-store
+    # of een sessiecookie van een andere integratie)
+    for key, value in response.headers.items():
+        if key.lower() not in _BODY_HEADERS:
+            new.headers.add(key, value)
+    # Een vast bestand mag 31 dagen in de cache (cache_headers van HA). Met onze scripts erin
+    # niet: na een update of verwijdering zou de oude pagina blijven staan.
+    if file_path and "max-age" in new.headers.get("Cache-Control", ""):
+        new.headers["Cache-Control"] = "no-cache"
+    new.cookies.update(response.cookies)
+    return new
 
 
 def _make_html_handler(original):
@@ -343,7 +371,7 @@ def _make_html_handler(original):
                 text = await asyncio.get_running_loop().run_in_executor(
                     None, pathlib.Path(str(file_path)).read_text, "utf-8"
                 )
-            except OSError as err:
+            except (OSError, UnicodeDecodeError) as err:
                 _LOGGER.debug("BT: leesfout %s: %s", file_path, err)
                 return response
         patched = _patch_response(response, request.path, text)
@@ -674,7 +702,7 @@ def _health(hass) -> dict:
 # combinatie van HA en Btechnics IOT meldt dat alles werkt, is die versie
 # bevestigd. Latere probleemmeldingen van een enkel scherm op een bevestigde
 # versie worden genegeerd (enkel gelogd). Na een update begint het opnieuw.
-_BT_VERSION = "1.58.2"
+_BT_VERSION = "1.58.3"
 _HEALTH_STORE = f"{DOMAIN}.health"
 
 

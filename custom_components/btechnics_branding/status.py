@@ -55,11 +55,15 @@ def _state(hass: HomeAssistant) -> dict:
 # Enkel sleutel=waarde of sleutel: waarde, ook met
 # aanhalingstekens (dict/JSON in logs) en url-gecodeerd; losse woorden zoals
 # "Token expired" of "Error code 500" blijven leesbaar.
-_KEYS = (r"[\w-]*(?:password|passwd|passphrase|secret|token|api[_-]?key|apikey|private[_-]?key|"
-         r"auth[_-]?key|access[_-]?key)|pwd|pass|psk|pin|code|key|sig|signature|authorization")
+# Elk patroon hieronder moet in lineaire tijd werken, want _clean draait in de event
+# loop: geen geneste herhalingen, en een lookbehind zodat een reeks maar een keer
+# geprobeerd wordt. tests/unit/test_clean.py bewaakt de duur.
+_KEYS = (r"(?:(?<![\w-])[\w-]*(?:password|passwd|passphrase|secret|token|api[_-]?key|apikey|private[_-]?key|"
+         r"auth[_-]?key|access[_-]?key)|"
+         r"\b(?:pwd|pass|psk|pin|code|key|sig|signature|authorization))")
 # sleutel=waarde / sleutel: waarde / "sleutel": "waarde met spaties" / url-gecodeerd
-_SECRET_QUOTED_RE = re.compile(r"""(?i)(["']?)\b(""" + _KEYS + r""")\1(\s*[=:]\s*)(["'])(.*?)\4""")
-_SECRET_RE = re.compile(r"""(?i)(["']?)\b(""" + _KEYS + r""")\1(\s*[=:]\s*|%3[dD])([^\s&,;"'}\]]+)""")
+_SECRET_QUOTED_RE = re.compile(r"""(?i)(["']?)(""" + _KEYS + r""")\1(\s*[=:]\s*)(["'])(.*?)(?:\4|\Z)""")
+_SECRET_RE = re.compile(r"""(?i)(["']?)(""" + _KEYS + r""")\1(\s*[=:]\s*|%3[dD])([^\s&,;"'}\]]+)""")
 _AUTH_LINE_RE = re.compile(r"(?i)\b(authorization)(\s*[=:]\s*)[^\n,;}\]]+")
 _BEARER_RE = re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{6,}")
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*")
@@ -67,22 +71,37 @@ _TELEGRAM_RE = re.compile(r"(?i)/bot\d{5,}:[A-Za-z0-9_-]{20,}")
 _WEBHOOK_RE = re.compile(r"(?i)(/api/webhook/|hooks\.slack\.com/services/|discord(?:app)?\.com/api/webhooks/)[^\s?\"'<>]+")
 _PREFIX_RE = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|"
                         r"AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,})")
-_URL_CRED_RE = re.compile(r"(?i)(\w+://)[^/\s]*@")
+_URL_CRED_RE = re.compile(r"://[^/\s]*@")
 _PEM_RE = re.compile(r"-----BEGIN [A-Z ]+-----.*?(?:-----END [A-Z ]+-----|$)", re.S)
 _HEX_RE = re.compile(r"\b0x[0-9a-fA-F]{16,}\b|\b[0-9a-fA-F]{32,}\b")
-_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_EMAIL_RE = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 # Lange willekeurige reeksen met hoofdletters, kleine letters en cijfers (sleutels);
 # entity_id's en hex-id's (enkel kleine letters) blijven staan.
-_ENTROPY_RE = re.compile(r"\b(?=[A-Za-z0-9_-]*[A-Z])(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}\b")
+_ENTROPY_RE = re.compile(r"(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*[A-Z])(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}\b")
 _IP4_RE = re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")
-_IP6_RE = re.compile(r"(?i)\b(?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:)+:(?:[0-9a-f]{1,4}:?)*\b")
+# Kandidaten voor IPv6 en MAC-adressen; _mask_ip6 beslist
+_IP6_RE = re.compile(r"(?<!\w)(?:[0-9A-Fa-f]{0,4}:){2,8}[0-9A-Fa-f]{0,4}(?!\w)")
+# Teksten in de status worden daarna nog korter afgeknipt (cut, 120 tot 800 tekens)
+_CLEAN_MAX = 4000
+
+
+def _mask_ip6(m: re.Match) -> str:
+    """Adressen maskeren, een uur zoals 12:30:45 laten staan."""
+    found = m.group(0)
+    if found.strip(":") and ("::" in found or found.count(":") >= 4):
+        return "x:x:x:x"
+    return found
 
 
 def _clean(text: Any) -> str:
     """Geheimen, e-mail en IP-adressen maskeren, geen HTML doorgeven."""
     text = str(text or "")
+    if len(text) > _CLEAN_MAX:
+        # Op een scheidingsteken knippen: een half geheim zou niet meer herkend worden
+        text = text[:_CLEAN_MAX]
+        text = text[:max(text.rfind(c) for c in " \n\t,;&}") + 1] or "…"
     text = _PEM_RE.sub("-----***-----", text)
-    text = _URL_CRED_RE.sub(r"\1***@", text)
+    text = _URL_CRED_RE.sub("://***@", text)
     text = _HEX_RE.sub("***", text)
     text = _WEBHOOK_RE.sub(r"\1***", text)
     text = _TELEGRAM_RE.sub("/bot***", text)
@@ -95,7 +114,7 @@ def _clean(text: Any) -> str:
     text = _EMAIL_RE.sub("***@***", text)
     text = _ENTROPY_RE.sub("***", text)
     text = _IP4_RE.sub("x.x.x.x", text)
-    text = _IP6_RE.sub("x:x:x:x", text)
+    text = _IP6_RE.sub(_mask_ip6, text)
     return _safe(text)
 
 
@@ -131,10 +150,12 @@ def _logs(hass: HomeAssistant) -> dict[str, Any]:
     out["btechnics"] = [{"at": e.get("at"), "message": cut(e.get("message"), 800)}
                          for e in list(hass.data.get("btechnics_branding_events", []))[-50:]]
     # Reparaties (alle integraties), zoals onder Instellingen > Reparaties
-    repairs = []
+    repairs: list[dict] = []
     for (domain, issue_id), issue in ir.async_get(hass).issues.items():
         if not issue.active or issue.dismissed_version:
             continue
+        if len(repairs) >= 50:
+            break
         repairs.append({
             "domain": _safe(domain), "issue_id": _safe(issue_id),
             "severity": str(issue.severity) if issue.severity else None,
@@ -143,14 +164,14 @@ def _logs(hass: HomeAssistant) -> dict[str, Any]:
             "created": issue.created.isoformat() if issue.created else None,
             "fixable": bool(issue.is_fixable),
         })
-    out["repairs"] = repairs[:50]
+    out["repairs"] = repairs
     # Meldingen (persistent notifications)
     notes = []
     try:
         from homeassistant.components.persistent_notification import (
             _async_get_or_create_notifications,
         )
-        for n in _async_get_or_create_notifications(hass).values():
+        for n in list(_async_get_or_create_notifications(hass).values())[-30:]:
             created = n.get("created_at")
             notes.append({
                 "id": n.get("notification_id"), "title": cut(n.get("title"), 150),
@@ -159,7 +180,7 @@ def _logs(hass: HomeAssistant) -> dict[str, Any]:
             })
     except Exception:  # noqa: BLE001
         pass
-    out["notifications"] = notes[-30:]
+    out["notifications"] = notes
     # Fouten en waarschuwingen uit het systeemlog
     errors = []
     try:

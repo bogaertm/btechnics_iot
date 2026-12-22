@@ -154,16 +154,26 @@ def deferred_restart(hass: HomeAssistant) -> str | None:
     return info["at"] if info else None
 
 
+# Zo lang wacht een geplande herstart hoogstens op een back-up van HA (die zou afbreken)
+_DEFER_BACKUP_MAX = timedelta(hours=2)
+
+
 @callback
 def async_defer_restart(hass: HomeAssistant, options: dict, why: str) -> str:
     """Plan een herstart op het nachtelijke uur. Geeft het tijdstip (ISO) terug."""
     if (info := hass.data.get(_DATA_DEFER)) is not None:
         return info["at"]
     when = _next_restart_time(options)
+    backup_since: datetime | None = None
 
     async def _go(_now: datetime) -> None:
-        if _lock(hass).locked():
-            # Nachtelijke run loopt nog: straks opnieuw proberen
+        nonlocal backup_since
+        wait = _lock(hass).locked()
+        if not wait and backup_state(hass) not in (None, "idle"):
+            backup_since = backup_since or dt_util.utcnow()
+            wait = dt_util.utcnow() < backup_since + _DEFER_BACKUP_MAX
+        if wait:
+            # Nachtelijke run of back-up van HA loopt nog: straks opnieuw proberen
             hass.data[_DATA_DEFER]["unsub"] = async_track_point_in_time(
                 hass, _go, dt_util.now() + timedelta(minutes=5))
             return
@@ -254,7 +264,7 @@ _DOWNLOAD_RETRY_RE = re.compile(
 
 
 def download_retryable(err: BaseException) -> bool:
-    return bool(_DOWNLOAD_RETRY_RE.search(str(err)))
+    return bool(_DOWNLOAD_RETRY_RE.search(str(err)[:4000]))
 
 
 async def async_install_with_backup_retry(hass: HomeAssistant, data: dict, label: str) -> None:

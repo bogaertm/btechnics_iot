@@ -263,6 +263,39 @@ async def main():
     check("F: wel herstart als de back-up klaar is", restarts == [1], restarts)
     reg.async_get = lambda eid: Ent()
 
+    # F2. Uitgestelde herstart: wacht op de back-up, maar niet eindeloos
+    from datetime import datetime, timedelta, timezone
+    klok = [datetime(2026, 1, 5, 12, 0, tzinfo=timezone.utc)]
+    plan = []
+    echt = (au.async_track_point_in_time, au.dt_util.now, au.dt_util.utcnow)
+    def straks(hass, fn, when):
+        plan.append((when, fn))
+        return lambda: plan.clear()
+    au.async_track_point_in_time = straks
+    au.dt_util.now = au.dt_util.utcnow = lambda *a: klok[0]
+    async def verder():
+        when, fn = plan.pop(0)
+        klok[0] = max(klok[0], when)
+        await fn(when)
+    try:
+        for naam, bezig in (("back-up eindigt", 3), ("back-up hangt", 10**6)):
+            restarts.clear(); h.data["backup"].state = "create_backup"
+            start = datetime.fromisoformat(au.async_defer_restart(h, dict(OPTS), "test"))
+            n = 0
+            while plan and n < 200:
+                if n == bezig: h.data["backup"].state = "idle"
+                await verder(); n += 1
+            duur = klok[0] - start
+            check(f"F2: {naam}: een herstart, op tijd", restarts == [1] and au.deferred_restart(h) is None
+                  and duur == (timedelta(minutes=15) if bezig == 3 else timedelta(hours=2)), (restarts, n, duur))
+        restarts.clear(); h.data["backup"].state = "create_backup"
+        au.async_defer_restart(h, dict(OPTS), "test"); await verder()
+        au.async_cancel_deferred(h)
+        check("F2: annuleren tijdens het wachten", plan == [] and restarts == [] and au.deferred_restart(h) is None, (plan, restarts))
+    finally:
+        au.async_track_point_in_time, au.dt_util.now, au.dt_util.utcnow = echt
+        h.data["backup"].state = "idle"
+
     # G. timeout bij poging 2: geen valse "2 keer mislukt"
     au._INSTALL_TIMEOUT = 0.2
     h, tr, calls, iss, core = make(slow, attempts_before=1)

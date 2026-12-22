@@ -16,6 +16,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
+from . import status
 from .users import CommandError
 
 CONF_REMOTE_TOEGANG = "remote_toegang"
@@ -74,7 +75,7 @@ async def async_execute(hass: HomeAssistant, options: dict, cmd: dict) -> Any:
         msg = f"Btechnics Toegang antwoordt niet binnen {_TIMEOUT_S} s"
         raise CommandError(msg, "toegang", msg) from err
     except HomeAssistantError as err:
-        msg = str(err) or type(err).__name__
+        msg = status._clean(str(err)) or type(err).__name__  # noqa: SLF001
         raise CommandError(msg, "toegang", msg) from err
 
 
@@ -102,5 +103,5 @@ async def async_status(hass: HomeAssistant, options: dict) -> dict | None:
     try:
         data = await _call(hass, "overzicht", {}, "status")
     except Exception as err:  # noqa: BLE001
-        return {"fout": (str(err) or type(err).__name__)[:300]}
+        return {"fout": (status._clean(str(err)) or type(err).__name__)[:300]}  # noqa: SLF001
     return strip_secrets(data) if isinstance(data, (dict, list)) else data
