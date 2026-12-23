@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.60.0";
+const BT_VERSION = "1.60.1";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -615,15 +615,78 @@ function isCompanionApp() {
   return false;
 }
 
+// Bij een zoom op <html> verkleint de browser ook vh en vw: 100vh is bij 80% nog maar 80% van
+// het scherm. Home Assistant gebruikt die eenheden voor de pagina en voor veel onderdelen, die
+// dan te kort of te smal zijn. Daarom delen we elke vh en vw in zijn stijlen door de zoom.
+// Zonder zoom (ook in de companion app) staat --bt-zoom niet en verandert er niets.
+const VIEWPORT_UNIT = /@[^{;]*[{;]|(?<![\w#.])([-+]?\d*\.?\d+)([dsl]?v[hw])\b/g;
+function scaleUnits(css) {
+  return css.replace(VIEWPORT_UNIT, (all, n, unit) => unit ? "calc(" + n + unit + " / var(--bt-zoom, 1))" : all);
+}
+
+const scaledSheets = new WeakSet();
+function scaleRules(rules) {
+  for (const rule of rules) {
+    if (rule.style && /v[hw]\b/.test(rule.style.cssText)) {
+      for (const name of [...rule.style]) {
+        const value = rule.style.getPropertyValue(name);
+        const scaled = value.includes("--bt-zoom") ? value : scaleUnits(value);
+        if (scaled !== value) rule.style.setProperty(name, scaled, rule.style.getPropertyPriority(name));
+      }
+    }
+    if (rule.cssRules) scaleRules(rule.cssRules);
+  }
+}
+function scaleSheet(sheet) {
+  if (scaledSheets.has(sheet)) return;
+  try { scaleRules(sheet.cssRules); scaledSheets.add(sheet); } catch(e) {}
+}
+
+// Stijlen van de pagina zelf: Home Assistant voegt er ook later nog toe
+function scalePageStyles() {
+  for (const sheet of document.styleSheets) scaleSheet(sheet);
+}
+
+// Stijlen die er al waren voor dit script geladen is
+function scaleExisting(root) {
+  for (const sheet of root.styleSheets || []) scaleSheet(sheet);
+  for (const sheet of root.adoptedStyleSheets || []) scaleSheet(sheet);
+  for (const el of root.querySelectorAll("*")) if (el.shadowRoot) scaleExisting(el.shadowRoot);
+}
+
+// Stijlen van onderdelen die later geladen worden
+function hookSheets() {
+  try {
+    const proto = CSSStyleSheet.prototype;
+    const original = proto.replaceSync;
+    if (!original || original.btScaled) return;
+    proto.replaceSync = function(css) {
+      return original.call(this, typeof css === "string" && /v[hw]\b/.test(css) ? scaleUnits(css) : css);
+    };
+    proto.replaceSync.btScaled = true;
+  } catch(e) {}
+}
+hookSheets();
+
+function setZoomVar(z) {
+  const st = document.documentElement.style;
+  if (st.getPropertyValue("--bt-zoom") === z) return;
+  if (!z) { st.removeProperty("--bt-zoom"); return; }
+  scaleExisting(document);
+  st.setProperty("--bt-zoom", z);
+}
+
 function applyZoom() {
   try {
     if (isCompanionApp()) {
       if (document.documentElement.style.zoom) document.documentElement.style.zoom = "";
+      setZoomVar("");
       return;
     }
     const pct = window.innerWidth < BT.zoomBreakpoint ? BT.zoomMobile : BT.zoomDesktop;
     const z = pct === 100 ? "" : String(pct / 100);
     if (document.documentElement.style.zoom !== z) document.documentElement.style.zoom = z;
+    setZoomVar(z);
   } catch(e) {}
 }
 window.addEventListener("resize", applyZoom);
@@ -648,6 +711,7 @@ function patchFavicon() {
 }
 
 function patchAll() {
+  scalePageStyles();
   loadSidebarConfig();  // zo vroeg mogelijk, niet pas als de zijbalk er is
   lastPatch = Date.now();
   patching = true;
