@@ -178,7 +178,8 @@ async def main():
     class HSt(St):
         def __init__(s):
             super().__init__(); s.entity_id = "update.x_update"
-            s.attributes = {"latest_version": "v2", "installed_version": "v1", "supported_features": 1, "title": "X"}
+            s.attributes = {"latest_version": "v2", "installed_version": "v1", "supported_features": 1, "title": "X",
+                            "release_url": "https://github.com/bogaertm/x/releases/v2"}
     restarts = []
     h, tr, calls, iss, core = make(always)
     hacs = HSt()
@@ -197,6 +198,45 @@ async def main():
     au.is_night = lambda now=None: True
     res = await au._async_run_locked(h, dict(OPTS), "schema")
     check("9: Core mislukt, toch herstart voor HACS", res["failed"] and restarts == [1], (res["failed"], restarts))
+
+    # Tijdens een lange run wijzigt de volgende update: niet meer installeren wat niet gewacht heeft
+    async def tijdens_run(soort, eigenaar, wijzig, retry=False):
+        h, tr, calls, iss, _ = make(always)
+        a, b = HSt(), HSt()
+        a.entity_id, b.entity_id = "update.a", "update.b"
+        a.attributes["title"], b.attributes["title"] = "A", "B"
+        for s in (a, b): s.attributes["release_url"] = f"https://github.com/{eigenaar}/kaart/releases/v2"
+        lijst = {s.entity_id: s for s in (a, b)}
+        h.states.async_all = lambda d: list(lijst.values())
+        h.states.get = lijst.get
+        class E2: platform = soort; unique_id = "core_x_version_latest"; hidden_by = None
+        reg.async_get = lambda eid: E2()
+        oud = (dt_util.utcnow() - timedelta(days=8)).isoformat()
+        for e in lijst: tr.seen[e] = {"version": "v2", "since": oud}
+        gevraagd = []
+        async def inst(domain, service, data=None, blocking=False):
+            if (domain, service) != ("update", "install"): return
+            s = lijst[data["entity_id"]]; gevraagd.append(s.entity_id)
+            if s is a and not retry: wijzig(b)
+            if s is b and retry:
+                wijzig(b); raise Exception("download failed")
+            s.attributes["installed_version"] = s.attributes["latest_version"]; s.state = "off"
+        h.services.async_call = inst
+        res = await au._async_run_locked(h, dict(OPTS), "test")
+        return res, gevraagd, b, tr
+    def nieuwer(s): s.attributes["latest_version"] = "v3"
+    def met_de_hand(s): s.attributes.update(latest_version="v3", installed_version="v3"); s.state = "off"
+    def weg(s): s.state = "unavailable"; s.attributes = {}
+    for naam, soort, wijzig in (("winkel, nieuwere versie", "marketplace", nieuwer), ("app, nieuwere versie", "hassio", nieuwer),
+                                ("winkel, met de hand bijgewerkt", "hacs", met_de_hand), ("niet beschikbaar", "marketplace", weg)):
+        res, g, b, tr = await tijdens_run(soort, "iemand", wijzig)
+        check(f"tijdens de run gewijzigd, {naam}: overgeslagen en niet geteld", g == ["update.a"] and any("tijdens de run gewijzigd" in x for x in res["skipped"]) and tr.count("update.b", "v2") == 0, (res, g))
+    res, g, b, tr = await tijdens_run("marketplace", "bogaertm", nieuwer)
+    check("tijdens de run gewijzigd, eigen uitbreiding: wel mee", b.attributes["installed_version"] == "v3", (res, g))
+    res, g, b, tr = await tijdens_run("marketplace", "iemand", nieuwer, retry=True)
+    check("nieuwere versie voor de herhaling: niet herhaald", g == ["update.a", "update.b"] and b.attributes["installed_version"] == "v1", (res, g))
+    res, g, b, tr = await tijdens_run("marketplace", "iemand", lambda s: None, retry=True)
+    check("zelfde versie: wel herhaald", g.count("update.b") == au.BACKUP_RETRIES + 1, (res, g))
     reg.async_get = lambda eid: Ent()
 
     # ---- v1.48.3 (triple check) ----

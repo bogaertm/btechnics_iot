@@ -203,6 +203,18 @@ def async_cancel_deferred(hass: HomeAssistant) -> None:
 # nog fouten in; dan komt meestal snel een bugfix. Core blijft wachten op .1.
 HOLD_DAYS = 7
 HOLD_KINDS = ("os", "supervisor", "addon")
+# Uitbreidingen van derden uit de Marktplaats of HACS wachten even lang: een foute
+# of gekaapte versie valt meestal in de eerste dagen op. Die van onszelf niet, zodat
+# een dringende herstelling dezelfde nacht overal staat. Beide winkels bouwen
+# release_url uit de naam van de repository; zonder herkenbare url wacht de update.
+_OWN_REPO_RE = re.compile(r"https://github\.com/bogaertm/", re.IGNORECASE)
+
+
+def _hold_applies(state, kind: str) -> bool:
+    """Moet deze update eerst HOLD_DAYS bekend zijn?"""
+    if kind == "hacs":
+        return not _OWN_REPO_RE.match(str(state.attributes.get("release_url") or ""))
+    return kind in HOLD_KINDS
 
 
 def hold_until(first_seen: datetime, days: int = HOLD_DAYS) -> datetime:
@@ -269,7 +281,14 @@ def download_retryable(err: BaseException) -> bool:
     return bool(_DOWNLOAD_RETRY_RE.search(str(err)[:4000]))
 
 
-async def async_install_with_backup_retry(hass: HomeAssistant, data: dict, label: str) -> None:
+def _changed(hass: HomeAssistant, entity_id: str, version: str | None) -> bool:
+    """Staat deze versie niet meer klaar? update.install neemt altijd de nieuwste."""
+    state = hass.states.get(entity_id)
+    return state is None or state.state != "on" or state.attributes.get("latest_version") != version
+
+
+async def async_install_with_backup_retry(hass: HomeAssistant, data: dict, label: str,
+                                          vast: str | None = None) -> None:
     """update.install; bij een tijdelijke back-up- of downloadfout tot BACKUP_RETRIES keer opnieuw.
 
     Na een downloadfout is de back-up al gemaakt. Die is in HA een automatische
@@ -277,6 +296,7 @@ async def async_install_with_backup_retry(hass: HomeAssistant, data: dict, label
     async_create_automatic_backup -> delete_backups_exceeding_configured_count).
     Opnieuw met back-up zou oudere back-ups wegduwen, dus de herhaling gaat zonder.
     "Backup manager busy" wordt niet herhaald: dat volgt de volgende nacht.
+    Met vast (een versie) stopt het herhalen zodra er een andere versie klaarstaat.
     """
     data = dict(data)
     for n in range(BACKUP_RETRIES + 1):
@@ -297,6 +317,8 @@ async def async_install_with_backup_retry(hass: HomeAssistant, data: dict, label
             _log(hass, f"{soort} voor {label} mislukt, nieuwe poging over "
                        f"{BACKUP_RETRY_WAIT // 60} min: {err}")
             await asyncio.sleep(BACKUP_RETRY_WAIT)
+            if vast is not None and _changed(hass, data["entity_id"], vast):
+                raise
 
 
 async def async_wait_backup_idle(
@@ -521,7 +543,7 @@ def plan(hass: HomeAssistant, options: dict,
             _skip(state, name, kind, latest, why, f"{name} {latest}: {why}")
             continue
         tracker = _tracker(hass)
-        if tracker and kind in HOLD_KINDS:
+        if tracker and _hold_applies(state, kind):
             since = tracker.first_seen(state.entity_id, latest)
             if on_hold(since, dt_util.utcnow()):
                 until = dt_util.as_local(hold_until(since))
@@ -540,6 +562,9 @@ def plan(hass: HomeAssistant, options: dict,
             "from": state.attributes.get("installed_version"),
             "to": latest,
             "backup": bool(features & _FEATURE_BACKUP),
+            # Enkel deze nagekeken versie: tijdens een lange run kan er een nog
+            # nieuwere verschijnen, die nog niet gewacht heeft (zie _changed)
+            "vast": kind == "core" or _hold_applies(state, kind),
         })
     todo.sort(key=lambda u: (_ORDER.index(u["kind"]), u["name"].lower()))
     # Hoogstens een herstartende update per nacht: Core voor OS.
@@ -763,6 +788,11 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
                 skipped.append(f"{label}: back-up van HA nog bezig ({busy}), volgende nacht")
                 _detail(upd, "overgeslagen", f"back-up van HA nog bezig ({busy}), volgende nacht")
                 continue
+        if upd["vast"] and _changed(hass, upd["entity_id"], upd["to"]):
+            why = "tijdens de run gewijzigd (nieuwere versie, al bijgewerkt of niet beschikbaar)"
+            skipped.append(f"{label}: {why}")
+            _detail(upd, "overgeslagen", why)
+            continue
         if upd["kind"] in ("core", "os"):
             # Vanaf hier herstart het systeem; eerst loggen wat al gebeurd is.
             _log(hass, "gestart: " + label + (" (met back-up)" if data.get("backup") else ""))
@@ -776,7 +806,8 @@ async def _async_run_locked(hass: HomeAssistant, options: dict, trigger: str) ->
         installing[upd["entity_id"]] = dt_util.utcnow() + timedelta(seconds=_INSTALL_TIMEOUT + 600)
         try:
             async with asyncio.timeout(_INSTALL_TIMEOUT):
-                await async_install_with_backup_retry(hass, data, label)
+                await async_install_with_backup_retry(
+                    hass, data, label, upd["to"] if upd["vast"] else None)
             st = hass.states.get(upd["entity_id"])
             if upd["kind"] in ("core", "os"):
                 system_restarts = True
@@ -907,7 +938,7 @@ def async_sync_visibility(hass: HomeAssistant, options: dict, only: str | None =
         if not pending:
             tracker.reset(eid)
             tracker.forget_seen(eid)
-        elif kind in HOLD_KINDS:
+        elif _hold_applies(state, kind):
             # De wachttijd start zodra de update verschijnt, niet pas 's nachts
             tracker.first_seen(eid, latest)
         # De teller gaat al omhoog voor de installatie (Core herstart HA).

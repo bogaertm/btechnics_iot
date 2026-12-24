@@ -221,7 +221,8 @@ async def _execute(hass: HomeAssistant, entry, cmd: dict) -> tuple[bool, Any]:
             raise ValueError(f"{eid} heeft geen openstaande update")
         if not features & 1:
             raise ValueError(f"{eid} kan niet vanop afstand geinstalleerd worden")
-        # Dezelfde veiligheidsregels als de nachtelijke run, tenzij bewust "force": true
+        # Zelfcontrole en Core-regels zoals de nachtelijke run, tenzij bewust "force": true.
+        # De 7 dagen gelden hier niet: een losse opdracht is een bewuste keuze.
         if not _bool(cmd, "force", False):
             from homeassistant.helpers import entity_registry as er
             if auto_update._branding_broken(hass):  # noqa: SLF001

@@ -38,10 +38,11 @@ In de zijbalk staat **IOT APP**. Die pagina toont per toestel hoe je Btechnics I
 In de opties staat **Automatische updates** (standaard uit). Aan betekent: elke nacht op het gekozen uur (standaard 04:00) worden de beschikbare updates geinstalleerd, in deze volgorde: Supervisor, apps, HACS, eventueel firmware van toestellen, en als laatste Core of OS.
 
 - Core enkel vanaf de eerste bugfix van een maand (x.1), nooit een .0, beta of release candidate.
+- Nieuwe versies van OS, Supervisor en apps, en van uitbreidingen van derden uit de Marktplaats of HACS, worden pas geinstalleerd als ze 7 dagen bekend zijn. Komt er intussen een nog nieuwere versie, dan begint de wachttijd opnieuw. Onze eigen uitbreidingen gaan de eerstvolgende nacht mee.
 - Back-up voor elke update die dat ondersteunt (Core, OS, apps).
 - Geen updates zolang de zelfcontrole een probleem met de branding meldt. Ze blijven dan zichtbaar, zodat je ziet dat er iets klaarstaat.
 - Core en OS herstarten het systeem, dus hoogstens een van beide per nacht. Na HACS updates volgt een herstart.
-- De eigen repositories worden ververst in de Marktplaats of HACS: om de 12 uur, 10 minuten na elke start van Home Assistant en voor elke run. Lukt het niet, dan volgt na een uur een nieuwe poging, daarna telkens trager. Dat gebeurt ook als automatische updates uit staan. Een nieuwe versie komt zo de eerstvolgende nacht al mee.
+- Zelf toegevoegde repositories worden ververst in de Marktplaats of HACS: om de 12 uur, 10 minuten na elke start van Home Assistant en voor elke run. Lukt het niet, dan volgt na een uur een nieuwe poging, daarna telkens trager. Dat gebeurt ook als automatische updates uit staan. Een nieuwe versie van onze eigen uitbreidingen komt zo de eerstvolgende nacht al mee.
 - Een update die je zelf overslaat, wordt nooit automatisch geinstalleerd.
 - Wat er gebeurd is, staat in Activiteit onder "Btechnics IOT updates".
 - Updates die automatisch geinstalleerd worden, zijn verborgen: geen bolletje in de zijbalk en niet bovenaan Instellingen. Mislukt dezelfde versie 2 keer, dan wordt ze niet meer geprobeerd, komt ze weer tevoorschijn en verschijnt er een melding onder Reparaties. Updates die niet automatisch kunnen, blijven altijd zichtbaar.
@@ -58,7 +59,7 @@ Service `btechnics_branding.send_status` verstuurt meteen en toont wat er verstu
 
 Met een sleutel ingevuld en **Bediening op afstand door Btechnics** aan (standaard aan), haalt de installatie elke minuut opdrachten op bij de Work-app. Er hoeft geen poort open. Enkel deze opdrachten bestaan: automatische updates aan/uit en instellen, de run nu starten (of enkel tonen), een update installeren, overslaan of terugzetten, mislukte pogingen wissen, de status meteen versturen, HA of het toestel herstarten, gebruikersbeheer, rollen en dashboards per rol (zichtbaarheid, standaarddashboard, "Alleen beheerders") en deurtoegang via Btechnics Toegang. Al de rest wordt geweigerd.
 
-Een update op afstand volgt dezelfde veiligheidsregels als de nachtelijke run: geen Core .0, beta of release candidate, en niets zolang de zelfcontrole een probleem meldt. Met `"force": true` gaat het toch, bewust. Alles komt in Activiteit onder "Btechnics IOT updates".
+Een update op afstand volgt deze regels van de nachtelijke run: geen Core .0, beta of release candidate, en niets zolang de zelfcontrole een probleem meldt. De wachttijd van 7 dagen geldt niet als je zelf een update kiest. Met `"force": true` gaat het toch, bewust. Alles komt in Activiteit onder "Btechnics IOT updates".
 
 ### Herstart, meldingen en gebruikers
 
