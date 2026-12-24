@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.61.0";
+const BT_VERSION = "1.61.1";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -1002,7 +1002,8 @@ function patchHeaders() {
 const DASH_TABS_CSS =
   ".toolbar ha-tab-group-tab{opacity:.7!important}" +
   ".toolbar ha-tab-group-tab[active]{opacity:1!important;border-block-end-color:transparent!important}" +
-  ".toolbar ha-tab-group-tab::part(base){height:36px;box-sizing:border-box;" +
+  // Zonder overgang: HA laat de tekstkleur traag verlopen, dan staat ze even wit op de witte pil
+  ".toolbar ha-tab-group-tab::part(base){transition:none!important;height:36px;box-sizing:border-box;" +
   "padding:0 18px!important;margin:10px 4px!important;border-radius:999px}" +
   ".toolbar ha-tab-group-tab[active]::part(base){background-color:#fff!important;color:#04212B!important}";
 function patchDashTabs() {
