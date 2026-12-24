@@ -46,10 +46,11 @@ _PAGE = """<!doctype html>
 @font-face{font-family:Raleway;font-weight:700;font-display:swap;font-feature-settings:"lnum" 1;src:url("/btechnics_branding/fonts/Raleway-700.woff2?v=__V__") format("woff2")}
 :root{--bg:#fafafa;--card:#fff;--text:#1d1a18;--muted:#5f5a55;--line:#e8e3df;--petrol:#04212B;--orange:#ED6928}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Raleway,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:lining-nums}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:560px;margin:0 auto;padding:32px 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
 .logo{display:block;height:64px;max-width:100%;margin:0 auto 24px}
+h1,h2{font-family:Raleway,Roboto,sans-serif;font-variant-numeric:lining-nums}
 h1{font-size:22px;margin:0 0 8px}
 h2{font-size:17px;margin:28px 0 10px}
 p{color:var(--muted);line-height:1.5;margin:0 0 18px}

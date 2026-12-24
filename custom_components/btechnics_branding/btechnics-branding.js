@@ -448,6 +448,7 @@ function patchExternalLinks() {
 
 // Btechnics kleuren (huisstijl 2026): petrol als primaire kleur, oranje als accent.
 // 80 is petrol-zacht en 90 info-zacht uit de stijlgids, 50 haalt 6,4:1 op 95.
+const TITLE_FONT = "Raleway, Roboto, Noto, sans-serif";
 const BT_COLORS = {
   petrol: "#04212b", orange: "#ed6928", gold: "#f59e32",
   scale: { // petrol tinten, 05 donker -> 95 licht
@@ -515,7 +516,6 @@ function patchColors() {
     "--ha-color-fill-danger-loud-active": "#8f0f25",
     "--ha-color-on-danger-normal": "#b3132e",
     "--ha-color-border-danger-normal": "#b3132e",
-    "--ha-font-family-body": "Raleway, Roboto, Noto, sans-serif",
   };
   for (const k in BT_COLORS.scale) vars["--ha-color-primary-" + k] = BT_COLORS.scale[k];
   for (const k in vars) {
@@ -523,10 +523,10 @@ function patchColors() {
   }
 }
 
-// Raleway komt mee met de integratie, geen externe server. De HTML van HA zet Roboto vast
-// op body, dus de variabele --ha-font-family-body alleen volstaat niet. Raleway heeft van zichzelf
-// cijfers met staarten: lnum geeft gewone cijfers. In de font-face zelf, want de browser zet
-// font-variant-numeric op elke <button> terug en HA gebruikt op enkele plaatsen tabular-nums.
+// Raleway staat enkel op titels. Gewone tekst en waarden houden het lettertype van Home Assistant,
+// dat leest in kleine letters beter (keuze Matthias 24/12). Het lettertype komt mee met de
+// integratie, geen externe server. Raleway heeft van zichzelf cijfers met staarten: lnum geeft
+// gewone cijfers.
 // Na een update staat dit script er al voor de herstart, de lettertypes pas erna: lukt het laden
 // niet, dan om de 5 minuten opnieuw proberen (een tablet aan de muur herlaadt niet vanzelf).
 let fontAt = 0;
@@ -543,17 +543,18 @@ function patchFont() {
   st.id = "bt-font";
   st.textContent = [400, 500, 700].map(w => '@font-face{font-family:Raleway;font-style:normal;font-weight:' + w +
     ';font-display:swap;font-feature-settings:"lnum" 1;src:url("/btechnics_branding/fonts/Raleway-' + w +
-    '.woff2?v=' + BT_VERSION + poging + '") format("woff2")}').join("") +
-    "html{font-variant-numeric:lining-nums}body{font-family:var(--ha-font-family-body)!important}";
+    '.woff2?v=' + BT_VERSION + poging + '") format("woff2")}').join("");
   document.head.appendChild(st);
 }
 
 // Onderdelen van HA die de huisstijl niet via een variabele kunnen krijgen (keuze Matthias 22/12).
+// Raleway is in 400 dun, daarom staan titels in 500
+const TITLE_CSS = "font-family:" + TITLE_FONT + "!important;font-weight:500!important;font-variant-numeric:lining-nums";
 const KNOP_PETROL = "--bt-knop:#04212b;--bt-knop-tekst:#fff;--bt-knop-druk:#0b3a4a";
 const PART_CSS = {
   // Hoofdknop oranje met donkere tekst. Niet via --ha-color-fill-primary-loud: schakelaars en
   // vakjes gebruiken die ook, en die blijven petrol.
-  "ha-button": ".button{font-variant-numeric:lining-nums}:host([variant=brand][appearance~=accent]) .button:not(.disabled){" +
+  "ha-button": ":host([variant=brand][appearance~=accent]) .button:not(.disabled){" +
     "background-color:var(--bt-knop,#ed6928)!important;color:var(--bt-knop-tekst,#16130f)!important;font-weight:700}" +
     ":host([variant=brand][appearance~=accent]) .button:not(.disabled):active{background-color:var(--bt-knop-druk,#db5b1c)!important}" +
     "@media (hover:hover){:host([variant=brand][appearance~=accent]) .button:not(.disabled):hover{background-color:var(--bt-knop-druk,#db5b1c)!important}}",
@@ -562,8 +563,15 @@ const PART_CSS = {
   "ha-button-toggle-group": ":host{" + KNOP_PETROL + "}",
   // microfoon aan of uit bij een camera
   "more-info-camera": ":host{" + KNOP_PETROL + "}",
-  "ha-top-app-bar-fixed": "::slotted([slot=title]){" + KNOP_PETROL + "}",
-  "ha-two-pane-top-app-bar-fixed": "::slotted([slot=title]){" + KNOP_PETROL + "}",
+  "ha-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}::slotted([slot=title]){" + KNOP_PETROL + "}",
+  "ha-two-pane-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}::slotted([slot=title]){" + KNOP_PETROL + "}",
+  // Titels van pagina's, vensters en delen van een dashboard
+  "hass-subpage": ".main-title{" + TITLE_CSS + "}",
+  "hass-tabs-subpage": ".main-title{" + TITLE_CSS + "}",
+  "hui-root": ".main-title{" + TITLE_CSS + "}",
+  "ha-card": ".card-header,::slotted(.card-header){" + TITLE_CSS + "}",
+  "ha-dialog-header": ".header-title{" + TITLE_CSS + "}",
+  "hui-heading-card": ".title{" + TITLE_CSS + "}",
   // Zacht vlak per status in plaats van de statuskleur op 12%. Het aanmeldscherm geeft de melding
   // zelf een grijs vlak, dus ook daar ronde hoeken.
   "ha-alert": ":host,.issue-type{border-radius:14px}.issue-type:after{display:none}" +
@@ -571,8 +579,6 @@ const PART_CSS = {
     ".issue-type.success{background-color:#e5f2ea}.issue-type.info{background-color:#e3ebed}",
   // In een meter ligt de waarschuwing te dicht bij het rood (1,3:1). Goud haalt 3,2:1.
   "ha-gauge": ":host{--warning-color:#f59e32}",
-  // Voor browsers die lnum in de font-face niet kennen (zoals bij ha-button)
-  "ha-assist-chip": "*{font-variant-numeric:lining-nums}",
 };
 // Eerst in de klasse zelf (Lit: elementStyles), zodat nieuwe knoppen meteen juist zijn en niet
 // kort petrol tonen. Wat al bestond, krijgt een gewoon style-element. Een iframe (HACS) blijft

@@ -352,10 +352,12 @@ ok("UI: petrol als primaire kleur", ui.primary.toLowerCase() === "#04212b", ui.p
     const n = document.createElement("ha-button"); n.setAttribute("appearance", "accent"); n.textContent = "Nieuw"; box.append(n); await n.updateComplete;
     const nieuw = getComputedStyle(n.shadowRoot.querySelector(".button")).backgroundColor;
     const geladen = (await document.fonts.load("400 16px Raleway")).length > 0;
-    const knopCijfers = getComputedStyle(n.shadowRoot.querySelector(".button")).fontVariantNumeric;
-    const font = getComputedStyle(box).fontFamily, cijfers = getComputedStyle(box).fontVariantNumeric;
+    const font = getComputedStyle(box).fontFamily, knopFont = getComputedStyle(n.shadowRoot.querySelector(".button")).fontFamily;
+    await customElements.whenDefined("ha-card");
+    const kaart = document.createElement("ha-card"); kaart.header = "Titel 123"; box.append(kaart); await kaart.updateComplete;
+    const kop = getComputedStyle(kaart.shadowRoot.querySelector(".card-header")), titel = [kop.fontFamily, kop.fontWeight, kop.fontVariantNumeric].join("|");
     box.remove();
-    return { knopCijfers, status: ["error", "warning", "success", "info"].map((n) => v("--" + n + "-color")).join(), k, m, nieuw, font, cijfers, geladen };
+    return { knopFont, titel, status: ["error", "warning", "success", "info"].map((n) => v("--" + n + "-color")).join(), k, m, nieuw, font, geladen };
   });
   ok("Huisstijl 1.60.0: vier statuskleuren", h.status === "#b3132e,#9a5d06,#1b6b47,#04212b", h.status);
   ok("Huisstijl 1.60.0: hoofdknop oranje, verwijderen rood, tweede knop zonder vlak", h.k[0] === "rgb(237, 105, 40) rgb(22, 19, 15)" && h.k[1] === "rgb(179, 19, 46) rgb(255, 255, 255)" && /^rgba\(0, 0, 0, 0\) rgb\(4, 33, 43\)$/.test(h.k[2]), JSON.stringify(h.k));
@@ -375,7 +377,8 @@ ok("UI: petrol als primaire kleur", ui.primary.toLowerCase() === "#04212b", ui.p
   ok("Huisstijl 1.60.0: gekozen knop in een groep petrol", groep.length >= 2 && groep.filter((g) => g === "accent rgb(4, 33, 43)").length === 1 && !groep.some((g) => /237, 105, 40/.test(g)), JSON.stringify(groep));
   await gp.close();
   ok("Huisstijl 1.60.0: melding met zacht vlak", h.m.join() === "rgb(251, 233, 235),rgb(253, 241, 221)", h.m.join());
-  ok("Huisstijl 1.60.0: Raleway met gewone cijfers", /^"?Raleway/.test(h.font) && h.cijfers === "lining-nums" && h.knopCijfers === "lining-nums" && h.geladen, JSON.stringify([h.font, h.cijfers, h.knopCijfers, h.geladen]));
+  ok("UI 1.60.1: gewone tekst en knoppen in Roboto", /^"?Roboto/.test(h.font) && /^"?Roboto/.test(h.knopFont), JSON.stringify([h.font, h.knopFont]));
+  ok("UI 1.60.1: titel van een kaart in Raleway met gewone cijfers", /^"?Raleway/.test(h.titel) && h.titel.endsWith("|500|lining-nums") && h.geladen, h.titel);
 }
 ok("UI: enquete uit", ui.survey);
 ok("UI: zelfcontrole zonder melding", ui.btIssues.length === 0, ui.btIssues.join("; "));
@@ -495,9 +498,9 @@ ok("Zelfcontrole vraagt aanmelding", anon.status === 401, String(anon.status));
     if (!d) return null;
     await d.fonts.load("400 16px Raleway"); await d.fonts.load("700 16px Raleway");
     const k = d.createElement("a"); k.className = "btn main"; d.body.append(k); const s = d.defaultView.getComputedStyle(k);
-    const uit = { geladen: [...d.fonts].filter((f) => f.status === "loaded").length, knop: s.backgroundColor + " " + s.color }; k.remove(); return uit;
+    const uit = { geladen: [...d.fonts].filter((f) => f.status === "loaded").length, knop: s.backgroundColor + " " + s.color, tekst: s.fontFamily, titel: d.defaultView.getComputedStyle(d.querySelector("h1")).fontFamily }; k.remove(); return uit;
   });
-  ok("Huisstijl 1.60.0: pagina IOT APP met Raleway en oranje hoofdknop", !!appStijl && appStijl.geladen === 2 && appStijl.knop === "rgb(237, 105, 40) rgb(22, 19, 15)", JSON.stringify(appStijl));
+  ok("Huisstijl 1.60.0: pagina IOT APP met titel in Raleway en oranje hoofdknop", !!appStijl && /^"?Raleway/.test(appStijl.titel) && /^"?Roboto/.test(appStijl.tekst) && appStijl.geladen === 2 && appStijl.knop === "rgb(237, 105, 40) rgb(22, 19, 15)", JSON.stringify(appStijl));
   ok("App: twee knoppen met de vaste links", !!knoppen && knoppen.length === 2 && knoppen.some((k) => k.text === "Download voor Mac" && k.href === MAC && k.target === "_blank") && knoppen.some((k) => k.text === "Download voor Windows" && k.href === WIN && k.target === "_blank"), JSON.stringify(knoppen));
   await page.screenshot({ path: (process.env.SHOT || "/tmp/bt.png").replace(/\.png$/, "_app.png") });
   // v1.53.0: installeren als app (PWA) per toestel, nooit de Home Assistant app
