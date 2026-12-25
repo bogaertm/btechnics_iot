@@ -56,9 +56,9 @@ h2{font-size:17px;margin:28px 0 10px}
 p{color:var(--muted);line-height:1.5;margin:0 0 18px}
 .buttons{display:flex;flex-direction:column;gap:12px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 18px;border-radius:12px;cursor:pointer;
-  font-weight:700;font-size:16px;font-family:inherit;text-decoration:none;border:2px solid var(--petrol);color:var(--petrol);background:transparent}
-.btn.main{background:var(--orange);border-color:var(--orange);color:#16130F}
-@media (hover:hover){.btn:hover{background:#04212B0d}.btn.main:hover{background:#DB5B1C;border-color:#DB5B1C}}
+  font-weight:700;font-size:16px;font-family:inherit;text-decoration:none;border:2px solid #FBDDCB;color:var(--petrol);background:#FBDDCB}
+.btn.main{background:var(--petrol);border-color:var(--petrol);color:#fff}
+@media (hover:hover){.btn:hover{background:#F8CDB3;border-color:#F8CDB3}.btn.main:hover{background:#1A4553;border-color:#1A4553}}
 .btn svg{width:20px;height:20px;fill:currentColor}
 ol{margin:0 0 6px;padding-left:22px;line-height:1.7}
 ol li{padding-left:4px}

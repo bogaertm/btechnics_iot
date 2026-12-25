@@ -550,21 +550,21 @@ function patchFont() {
 // Onderdelen van HA die de huisstijl niet via een variabele kunnen krijgen (keuze Matthias 22/12).
 // Raleway is in 400 dun, daarom staan titels in 500
 const TITLE_CSS = "font-family:" + TITLE_FONT + "!important;font-weight:500!important;font-variant-numeric:lining-nums";
-const KNOP_PETROL = "--bt-knop:#04212b;--bt-knop-tekst:#fff;--bt-knop-druk:#0b3a4a";
+// Een knop in een groep toont een keuze en is geen actie: de niet gekozen knoppen blijven zoals bij HA
+const KNOP_KEUZE = "--bt-knop-twee:var(--wa-color-fill-normal);--bt-knop-twee-tekst:var(--wa-color-on-normal);--bt-knop-twee-druk:var(--button-color-fill-normal-hover)";
+const knop = (sel, vlak, tekst, druk, extra) =>
+  sel.map(x => x + " .button:not(.disabled)").join() + "{background-color:" + vlak + "!important;color:" + tekst + "!important" + (extra || "") + "}" +
+  sel.map(x => x + " .button:not(.disabled):active").join() + "{background-color:" + druk + "!important}" +
+  "@media (hover:hover){" + sel.map(x => x + " .button:not(.disabled):hover").join() + "{background-color:" + druk + "!important}}";
 const PART_CSS = {
-  // Hoofdknop oranje met donkere tekst. Niet via --ha-color-fill-primary-loud: schakelaars en
-  // vakjes gebruiken die ook, en die blijven petrol.
-  "ha-button": ":host([variant=brand][appearance~=accent]) .button:not(.disabled){" +
-    "background-color:var(--bt-knop,#ed6928)!important;color:var(--bt-knop-tekst,#16130f)!important;font-weight:700}" +
-    ":host([variant=brand][appearance~=accent]) .button:not(.disabled):active{background-color:var(--bt-knop-druk,#db5b1c)!important}" +
-    "@media (hover:hover){:host([variant=brand][appearance~=accent]) .button:not(.disabled):hover{background-color:var(--bt-knop-druk,#db5b1c)!important}}",
-  // Een gekozen knop in een groep is een keuze en geen actie: petrol, zoals een schakelaar.
-  // Hetzelfde voor een keuzelijst als titel in de petrol bovenbalk (takenlijst, agenda op gsm).
-  "ha-button-toggle-group": ":host{" + KNOP_PETROL + "}",
-  // microfoon aan of uit bij een camera
-  "more-info-camera": ":host{" + KNOP_PETROL + "}",
-  "ha-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}::slotted([slot=title]){" + KNOP_PETROL + "}",
-  "ha-two-pane-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}::slotted([slot=title]){" + KNOP_PETROL + "}",
+  // Hoofdknop petrol met witte tekst. Tweede knop zacht oranje met petrol tekst: de gevulde knop van
+  // HA en de knop naast de hoofdknop onderaan een venster (Annuleren). Losse tekstknoppen blijven tekst.
+  "ha-button": knop([":host([variant=brand][appearance~=accent])"], "#04212b", "#fff", "#1a4553", ";font-weight:700") +
+    knop([":host([variant=brand][appearance~=filled])", ":host([variant=brand][appearance~=plain][slot=secondaryAction])"],
+      "var(--bt-knop-twee,#fbddcb)", "var(--bt-knop-twee-tekst,#04212b)", "var(--bt-knop-twee-druk,#f8cdb3)"),
+  "ha-button-toggle-group": "ha-button{" + KNOP_KEUZE + "}",
+  "ha-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}",
+  "ha-two-pane-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}",
   // Titels van pagina's, vensters en delen van een dashboard
   "hass-subpage": ".main-title{" + TITLE_CSS + "}",
   "hass-tabs-subpage": ".main-title{" + TITLE_CSS + "}",
