@@ -15,6 +15,8 @@ STORE=hacs
 if python3 -c "import sys;v=[int(x) for x in sys.argv[1].split('.')[:2]];sys.exit(0 if v>=[2026,11] else 1)" "$HAV"; then STORE=marketplace; fi
 echo "HA ${HAV}: test met ${STORE}"
 cp -r "$ROOT/tests/compat/fake_update/bt_fake" "$ROOT/tests/compat/fake_update/$STORE" "$ROOT/tests/compat/fake_update/btechnics_toegang" "$WORK/config/custom_components/"
+# Testsleutel voor bevestigde opdrachten, enkel in deze kopie
+node "$ROOT/tests/compat/bevestig.mjs" "$WORK/config"
 cat > "$WORK/config/configuration.yaml" <<YAML
 default_config:
 update:

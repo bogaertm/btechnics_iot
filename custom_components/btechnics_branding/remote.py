@@ -27,7 +27,10 @@ Veiligheid (na audit):
 - redirects worden niet gevolgd, het antwoord is hoogstens 256 kB;
 - ja/nee velden moeten echt true/false zijn (geen "false" als tekst);
 - een opdrachtenreeks tegelijk; installeren en herstarten nooit tijdens een run;
-- herstarten pas nadat het resultaat verstuurd is.
+- herstarten pas nadat het resultaat verstuurd is;
+- gebruikers, rollen, deurtoegang en de instellingen van updates vragen een bevestiging
+  met een passkey (bevestiging.py); zonder worden ze geweigerd;
+- hoogstens 3 herstarts per 24 uur zonder bevestiging.
 
 Het resultaat gaat terug naar POST <basis>/commands/result. Uitschakelen kan in
 de instellingen ("Bediening op afstand door Btechnics").
@@ -48,7 +51,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import auto_update, status, toegang, users
+from . import auto_update, bevestiging, status, toegang, users
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -65,6 +68,7 @@ _ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
 _RESTART_DELAY = 5  # na het versturen van het resultaat
 # Lukt de herstart niet (bv. ongeldige configuratie), dan na deze tijd weer ophalen
 _RESTART_GRACE = timedelta(minutes=10)
+_MAX_HERSTARTS = 3  # per 24 uur, zonder bevestiging
 _RESTARTS = {"restart": ("homeassistant", "restart"), "reboot_host": ("hassio", "host_reboot")}
 
 
@@ -102,6 +106,7 @@ def _base(options: dict) -> str:
 def _state(hass: HomeAssistant) -> dict:
     return hass.data.setdefault(_DATA, {
         "unsub": None, "done": {}, "last": None, "busy": False, "running": False, "store": None,
+        "bevestigd_tot": 0, "herstarts": [],
     })
 
 
@@ -342,22 +347,61 @@ def _stored(data: Any) -> Any:
     return data if len(text) <= 2000 else text[:2000]
 
 
+def _store(hass: HomeAssistant) -> Store:
+    return Store(hass, 1, f"{DOMAIN}.remote")
+
+
+async def _save(hass: HomeAssistant, **nieuw: Any) -> bool:
+    """Eerst op schijf, dan in het geheugen."""
+    st = _state(hass)
+    data = {k: nieuw.get(k, st[k]) for k in ("done", "bevestigd_tot", "herstarts")}
+    try:
+        if st["store"]:
+            await st["store"].async_save(data)
+            # Een mislukte schrijfbeurt komt enkel in het log van HA, dus zelf nalezen
+            if await _store(hass).async_load() != data:
+                raise ValueError("staat niet op schijf")
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning("BT op afstand: kon de opdrachten niet bewaren: %s", err)
+        return False
+    st.update(data)
+    return True
+
+
 async def _save_done(hass: HomeAssistant, cmd_id: str, rec: dict) -> bool:
     """Toestand van een opdracht bewaren (eerst op schijf, dan in het geheugen)."""
     st = _state(hass)
     done = dict(st["done"])
     done.pop(cmd_id, None)
-    done[cmd_id] = rec
+    # Halve tekens vervangen: HA kan ze niet bewaren
+    done[cmd_id] = json.loads(json.dumps(rec, default=str, ensure_ascii=False).encode("utf-8", "replace"))
     while len(done) > 500:
         done.pop(next(iter(done)))
-    try:
-        if st["store"]:
-            await st["store"].async_save({"done": done})
-    except Exception as err:  # noqa: BLE001
-        _LOGGER.warning("BT op afstand: kon de opdrachten niet bewaren: %s", err)
-        return False
-    st["done"] = done
-    return True
+    return await _save(hass, done=done)
+
+
+async def _herstart_telt(hass: HomeAssistant) -> None:
+    """Tel een herstart zonder bevestiging; te veel op 24 uur wordt geweigerd."""
+    now = dt_util.utcnow().timestamp()
+    recent = [t for t in _state(hass)["herstarts"] if now - 86400 < t <= now]
+    if len(recent) >= _MAX_HERSTARTS:
+        raise users.CommandError(
+            f"al {_MAX_HERSTARTS} herstarts in 24 uur, bevestig deze opdracht eerst", "handtekening_ontbreekt")
+    if not await _save(hass, herstarts=[*recent, now]):
+        raise ValueError("niet uitgevoerd: kon niet bewaren")
+
+
+async def _bevestigd(hass: HomeAssistant, cmd: dict) -> tuple[dict, bytes | None]:
+    """Geef de opdracht die uitgevoerd mag worden, en de sleutel voor een wachtwoord."""
+    if bevestiging.VELD not in cmd:
+        if bevestiging.nodig(cmd):
+            raise users.CommandError("deze opdracht moet eerst bevestigd worden", "handtekening_ontbreekt")
+        return cmd, None
+    echt, tijdstip, sleutel = await bevestiging.async_controleer(hass, cmd, _state(hass)["bevestigd_tot"])
+    # Bewaren voor de start: dezelfde bevestiging werkt nooit een tweede keer
+    if not await _save(hass, bevestigd_tot=tijdstip):
+        raise ValueError("niet uitgevoerd: kon niet bewaren")
+    return echt, sleutel
 
 
 async def _run_one(hass: HomeAssistant, entry, cmd: dict) -> tuple | None:
@@ -372,7 +416,15 @@ async def _run_one(hass: HomeAssistant, entry, cmd: dict) -> tuple | None:
     try:
         if err := _expired(cmd):
             raise ValueError(err)
+        zonder = bevestiging.VELD not in cmd
+        cmd, sleutel = await _bevestigd(hass, cmd)
+        kind = cmd.get("type")
         ok, data = await _execute(hass, entry, cmd)
+        if zonder and kind in _RESTARTS:
+            # Enkel een herstart die echt volgt, telt mee
+            await _herstart_telt(hass)
+        if sleutel and isinstance(data, dict) and "password" in data:
+            data["verzegeld"] = bevestiging.verzegel(data.pop("password"), sleutel, cmd_id)
     except TimeoutError:
         ok, data = False, "duurde langer dan 45 minuten"
     except users.CommandError as err:
@@ -513,12 +565,17 @@ async def async_setup(hass: HomeAssistant, entry) -> None:
     async_teardown(hass)
     st = _state(hass)
     if st["store"] is None:
-        st["store"] = Store(hass, 1, f"{DOMAIN}.remote")
-        data = await st["store"].async_load() or {}
+        store = _store(hass)
+        data = await store.async_load() or {}
         done = data.get("done", {})
         if isinstance(done, list):  # oud formaat
             done = {i: {"state": "done", "ok": None, "data": None} for i in done}
         st["done"] = dict(list(done.items())[-500:])
+        tot, herstarts = data.get("bevestigd_tot"), data.get("herstarts")
+        st["bevestigd_tot"] = tot if isinstance(tot, int) else 0
+        st["herstarts"] = [t for t in herstarts if isinstance(t, (int, float))] if isinstance(herstarts, list) else []
+        # Pas na het lezen: mislukt dat, dan leest de volgende poging opnieuw
+        st["store"] = store
 
     async def _tick(_now) -> None:
         await async_poll(hass, entry)
@@ -536,5 +593,5 @@ def async_teardown(hass: HomeAssistant) -> None:
 
 async def async_remove(hass: HomeAssistant) -> None:
     st = hass.data.pop(_DATA, None)
-    store = (st or {}).get("store") or Store(hass, 1, f"{DOMAIN}.remote")
+    store = (st or {}).get("store") or _store(hass)
     await store.async_remove()

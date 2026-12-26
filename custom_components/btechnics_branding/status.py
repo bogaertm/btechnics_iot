@@ -381,6 +381,8 @@ async def async_build(hass: HomeAssistant, options: dict, reason: str) -> dict[s
             "enabled": bool(options.get("remote_control", True)),
             "users": bool(options.get("remote_users", False)),
             "toegang": bool(options.get("remote_toegang", False)),
+            # Gebruikers, rollen, deuren en update-instellingen vragen een bevestiging (bevestiging.py)
+            "ondertekening": 1,
             "last_poll": _deep((hass.data.get("btechnics_branding_remote") or {}).get("last")),
         },
         "auto_update": {

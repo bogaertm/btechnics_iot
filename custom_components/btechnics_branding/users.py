@@ -17,7 +17,7 @@ Veiligheidsregels, altijd:
 - de eigenaar is onaantastbaar: niet verwijderen, uitschakelen, rechten wijzigen,
   wachtwoord wijzigen of afmelden (enkel de naam mag);
 - er blijft altijd minstens een actieve beheerder over;
-- een gemaakt wachtwoord gaat eenmalig terug naar de Work-app en wordt nergens in HA gelogd;
+- een gemaakt wachtwoord gaat eenmalig en versleuteld terug (bevestiging.py) en wordt nergens in HA gelogd;
 - afmelden beeindigt de gewone sessies; langlevende toegangstokens (van integraties)
   blijven, zodat koppelingen niet stilvallen;
 - elke actie geeft een melding in HA, zodat de klant ziet wat er gebeurde.

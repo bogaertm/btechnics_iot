@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
+import { maakBevestiger } from "./bevestig.mjs";
 
 const BASE = process.env.HA_URL || "http://localhost:8123";
 // v1.55.0: "hacs" tot HA 2026.10, "marketplace" vanaf 2026.11 (zie run.sh)
@@ -85,7 +86,7 @@ ok("Manifest 1.53.0: PWA, geen HA-app", man.prefer_related_applications === fals
   const ic = man.icons || [];
   const any = ic.filter((i) => i.purpose === "any").map((i) => i.sizes).sort().join();
   const mask = ic.filter((i) => i.purpose === "maskable").map((i) => i.sizes).sort().join();
-  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.62\.1$/.test(i.src)), JSON.stringify(ic));
+  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.63\.0b1$/.test(i.src)), JSON.stringify(ic));
   const m512 = ic.find((i) => i.purpose === "maskable" && i.sizes === "512x512");
   ok("Manifest 1.51: maskable bestand klopt", !!m512 && (await bytes(m512.src)).equals(fs.readFileSync(path.join(COMP, "app-icon-maskable-512.png"))));
   ok("Manifest 1.51: themakleur petrol #04212b", String(man.theme_color).toLowerCase() === "#04212b" && String(man.background_color).toLowerCase() === "#04212b", man.theme_color + " " + man.background_color);
@@ -109,11 +110,11 @@ ok("Static maskable icoon vervangen", (await bytes("/static/icons/maskable_icon-
   const apple = fs.readFileSync(path.join(COMP, "app-icon-apple-180.png"));
   const link = (index.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*rel="apple-touch-icon"/) || []);
   const href = link[1] || link[2] || "";
-  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.62\.1$/.test(href) && (await bytes(href)).equals(apple), href);
+  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.63\.0b1$/.test(href) && (await bytes(href)).equals(apple), href);
   ok("iPhone: oud HA-adres geeft ook het iOS-icoon", (await bytes("/static/icons/favicon-apple-180x180.png")).equals(apple));
   ok("Safari: geen mask-icon meer in de HTML, oud adres geeft het app-icoon", !/rel="mask-icon"/.test(index) && (await bytes("/static/icons/mask-icon.svg")).equals(fs.readFileSync(path.join(COMP, "app-icon.svg"))));
   const lsvg = fs.readFileSync(path.join(COMP, "logo.svg"));
-  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.62.1")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
+  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.63.0b1")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
   ok("Index: theme-color petrol #04212b", /name="theme-color" content="#04212b"/i.test(index), (index.match(/name="theme-color"[^>]*/) || [""])[0]);
 }
 // Pagina's van andere integraties houden hun eigen headers en cookies
@@ -274,10 +275,10 @@ const ui = await page.evaluate(async () => {
 ok("UI: titel", ui.title.includes("Btechnics IOT"), ui.title);
 ok("UI: logo in zijbalk", ui.sidebarLogo);
 // v1.52.0: de JS mag de apple-touch-icon niet weghalen; zijbalk volgt het thema
-ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.62\.1$/.test(ui.appleLink), ui.appleLink);
+ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.63\.0b1$/.test(ui.appleLink), ui.appleLink);
 ok("UI 1.51: favicon enkel het Btechnics icoon", ui.iconLinks.length >= 1 && ui.iconLinks.every((h) => /^\/btechnics_branding\//.test(h)), JSON.stringify(ui.iconLinks));
 // v1.53.0: petrol zijbalkkop met het btechnics.be logo met baseline (witte tekst), petrol bovenbalk
-ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.62.1" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
+ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.63.0b1" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
 ok("UI 1.56.0: geen witte klantband zonder klantlogo of eigen tekst", ui.klantband === false, String(ui.klantband));
 ok("UI 1.55.1: geen lichte streep naast de petrol zijbalkkop", ui.shellRand === null || (ui.shellRand === "0px" && ui.sbLijn), JSON.stringify({ rand: ui.shellRand, lijn: ui.sbLijn }));
 ok("UI 1.56.1: actief item is een petrol pil met witte tekst, zonder streep", !!ui.sel && ui.sel.bg === "rgb(4, 33, 43)" && parseFloat(ui.sel.radius) >= 20 && ui.sel.schaduw === "none" && ui.sel.voor === "none" && ui.sel.h === 40 && ui.sel.tekst === "rgb(255, 255, 255)" && ui.sel.gewicht === "700" && ui.sel.icoon === "rgb(255, 255, 255)" && ui.sel.focusBg === "#04212B" && ui.sel.focusR === "999px" && ui.sel.overflow === "visible", JSON.stringify(ui.sel));
@@ -561,7 +562,7 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   await lp.goto(BASE + "/auth/authorize?response_type=code&client_id=" + encodeURIComponent(CLIENT_ID) + "&redirect_uri=" + encodeURIComponent(CLIENT_ID));
   await sleep(6000);
   const src = await lp.evaluate(() => document.querySelector(".content > .header img")?.getAttribute("src") || "");
-  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.62.1", src);
+  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.63.0b1", src);
   await c.close();
 }
 
@@ -923,13 +924,13 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   // v1.33.1: https verplicht (behalve lokaal adres)
   const fout = await setOpts({ ...ALLES, status_url: "http://work.btechnics.be/api/iot/status", status_token: "testsleutel" });
   ok("Status: http naar buiten geweigerd", fout.f.type === "form" && fout.f.errors && fout.f.errors.status_url === "status_url_https", JSON.stringify(fout.f.errors));
-  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.62.1" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
+  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.63.0b1" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
   {
     const sw = b.software || [];
     const own = sw.find((x) => x.kind === "custom" && x.domain === "btechnics_branding");
     const hacs = sw.find((x) => x.entity_id === "update.test_hacs_integratie");
     const fw = sw.find((x) => x.entity_id === "update.test_faalt");
-    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.62.1" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
+    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.63.0b1" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
   }
   ok("Status: geen sleutel in het bericht", !JSON.stringify(b).includes("testsleutel"));
   {
@@ -938,8 +939,25 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
     await fetch(BASE + "/api/config/config_entries/options/flow/" + fl.flow_id, { method: "DELETE", headers: H });
   }
 
-  // v1.34.0: bediening op afstand. De installatie haalt elke minuut opdrachten op.
-  wachtrij.push(
+  // Opdrachten die een bevestiging vragen, tekenen zoals de bevestigingspagina dat doet
+  const bev = maakBevestiger(process.env.BT_CONFIG_DIR);
+  const VRIJ = ["install_update", "run_updates", "clear_skipped", "retry_failed", "send_status", "restart", "reboot_host", "shutdown"];
+  const berichtNu = async () => (await (await fetch(BASE + "/api/services/btechnics_branding/send_status?return_response", { method: "POST", headers: H, body: "{}" })).json()).service_response.bericht;
+  ok("Bevestigen: de status meldt dat het verplicht is", b.remote && b.remote.ondertekening === 1, JSON.stringify(b.remote));
+  const teken = async (cmds) => {
+    const nu = await berichtNu();
+    return cmds.map(({ zonder, naam, ...c }) => {
+      if (zonder || c.ondertekend || VRIJ.includes(c.type)) return c;
+      const wie = (nu.users || []).find((u) => u.id === c.user_id);
+      const velden = { ...c, instance_id: nu.instance_id, klant: nu.name };
+      if (c.type !== "create_user" && c.user_id) {
+        if (c.username) velden.new_username = c.username;
+        velden.username = naam || (wie && wie.username);
+      }
+      return bev.teken(velden);
+    });
+  };
+  wachtrij.push(...await teken([
     { id: "c1", type: "set_auto_update", time: "05:30", categories: ["system", "addons", "hacs", "firmware"], backup: false },
     { id: "c2", type: "run_updates", dry_run: true },
     { id: "c3", type: "retry_failed", entity_id: "update.test_faalt" },
@@ -948,7 +966,7 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
     { id: "c6", type: "install_update", entity_id: "update.test_faalt" },
     { id: "c7", type: "shutdown" },
     { id: "c8", type: "install_update", entity_id: "light.keuken" },
-  );
+  ]));
   for (let i = 0; i < 30 && resultaten.length < 8; i++) await sleep(3000);
   const R = Object.fromEntries(resultaten.map((x) => [x.id, x]));
   ok("Op afstand: opdrachten opgehaald met sleutel", opgehaald.length > 0 && opgehaald.every((a) => a === "Bearer testsleutel"), String(opgehaald.length));
@@ -1067,11 +1085,11 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   ok("Logs: geen eigen BT waarschuwingen in de foutenlijst", !(lg.errors || []).some((e) => /btechnics_branding\.(auto_update|remote)/.test(e.name || "")), (lg.errors || []).map((e) => e.name).join(","));
 
   // v1.35.0: vervaldatum en strikte ja/nee velden
-  let E = await (async () => { resultaten.length = 0; wachtrij.push(
+  let E = await (async () => { resultaten.length = 0; wachtrij.push(...await teken([
     { id: "e1", type: "send_status", expires_at: "2020-01-01T00:00:00+00:00" },
     { id: "e2", type: "send_status", expires_at: null },
     { id: "e3", type: "set_auto_update", enabled: "false" },
-    { id: "e4", type: "send_status", expires_at: new Date(Date.now() + 3 * 86400000).toISOString() });
+    { id: "e4", type: "send_status", expires_at: new Date(Date.now() + 3 * 86400000).toISOString() }]));
     for (let i = 0; i < 30 && resultaten.length < 4; i++) await sleep(3000);
     return Object.fromEntries(resultaten.map((x) => [x.id, x])); })();
   ok("Veilig: verlopen opdracht geweigerd", E.e1 && !E.e1.ok && /verlopen/.test(E.e1.error), JSON.stringify(E.e1));
@@ -1085,9 +1103,15 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
     f = await (await fetch(BASE + "/auth/login_flow/" + f.flow_id, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_id: CLIENT_ID, username: u, password: pw }) })).json();
     return f.type === "create_entry";
   };
+  const leesbaar = [], gemaakt = [];
   const batch = async (cmds) => {
-    resultaten.length = 0; wachtrij.push(...cmds);
+    resultaten.length = 0; wachtrij.push(...await teken(cmds));
     for (let i = 0; i < 30 && resultaten.length < cmds.length; i++) await sleep(3000);
+    for (const x of resultaten) {
+      if (!x.result || typeof x.result !== "object") continue;
+      if ("password" in x.result) leesbaar.push(x.id);
+      if (x.result.verzegeld) { x.result.password = bev.open(x.id, x.result.verzegeld); gemaakt.push(x.result.password); }
+    }
     return Object.fromEntries(resultaten.map((x) => [x.id, x]));
   };
   let U = await batch([{ id: "u0", type: "create_user", name: "Uit", username: "uittest" }]);
@@ -1097,13 +1121,37 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   const nieuw = U.u1 && U.u1.result;
   ok("Gebruikers: aanmaken met gemaakt wachtwoord", U.u1 && U.u1.ok && nieuw.password && nieuw.password.length >= 12 && nieuw.admin === false, JSON.stringify(U.u1 && { ...U.u1, result: { ...nieuw, password: nieuw && nieuw.password ? "***" : null } }));
   ok("Gebruikers: kan aanmelden met dat wachtwoord", !!nieuw && (await login("klanttest", nieuw.password)));
+  {
+    // Misbruik: zonder bevestiging, gewijzigd, herhaald, voor een andere klant of gebruiker
+    const nu = await berichtNu();
+    const basis = { type: "set_role", user_id: nieuw.id, username: "klanttest", role: "superadmin", instance_id: nu.instance_id, klant: nu.name };
+    const eerder = bev.teken({ id: "x1", ...basis, role: "gebruiker" });
+    const goed = bev.teken({ id: "x2", ...basis, role: "gebruiker" });
+    const gewijzigd = bev.teken({ id: "x3", ...basis, role: "gebruiker" });
+    const inhoud = JSON.parse(Buffer.from(gewijzigd.ondertekend.payload, "base64url"));
+    gewijzigd.ondertekend.payload = Buffer.from(JSON.stringify({ ...inhoud, role: "superadmin" })).toString("base64url");
+    const X = await batch([
+      { id: "x0", type: "create_user", name: "Dief", username: "dief", role: "superadmin", zonder: true },
+      goed, gewijzigd, eerder, { ...goed, id: "x4" },
+      bev.teken({ id: "x5", ...basis, instance_id: "andere" }),
+      bev.teken({ id: "x6", ...basis, username: "test" }),
+      bev.teken({ id: "x7", ...basis }, { expires_at: Date.now() - 1, issued_at: Date.now() - 1000 }),
+      { id: "x8", type: "install_update", entity_id: "update.test_faalt", force: true },
+      { id: "x9", type: "toegang", actie: "uitnodigen", velden: {}, zonder: true },
+    ]);
+    const codes = Object.fromEntries(Object.entries(X).map(([k, v]) => [k, v.ok ? "ok" : v.code]));
+    const O = "handtekening_ongeldig", Z = "handtekening_ontbreekt";
+    ok("Bevestigen: misbruik geweigerd, juiste opdracht uitgevoerd", JSON.stringify(Object.entries(codes).sort()) === JSON.stringify(Object.entries({ x0: Z, x1: "handtekening_ouder", x2: "ok", x3: O, x4: O, x5: "andere_installatie", x6: "naam_klopt_niet", x7: "handtekening_verlopen", x8: Z, x9: Z })), JSON.stringify(codes));
+    const na = (await berichtNu()).users || [];
+    ok("Bevestigen: niemand kreeg rechten door misbruik", !na.some((u) => u.username === "dief") && na.find((u) => u.id === nieuw.id).role === "gebruiker", JSON.stringify(na.map((u) => [u.username, u.role])));
+  }
   const users1 = (await (await fetch(BASE + "/api/services/btechnics_branding/send_status?return_response", { method: "POST", headers: H, body: "{}" })).json()).service_response.bericht.users || [];
   const eigenaar = users1.find((u) => u.owner);
   ok("Gebruikers: overzicht in de status (zonder systeemgebruikers)", users1.some((u) => u.username === "klanttest") && !!eigenaar && users1.every((u) => u.name !== "Supervisor"), users1.map((u) => `${u.username}${u.admin ? "(beheerder)" : ""}`).join(","));
   U = await batch([
     { id: "u2", type: "update_user", user_id: nieuw.id, admin: true, name: "Klant Beheer" },
     { id: "u3", type: "set_password", user_id: nieuw.id, password: "kort" },
-    { id: "u4", type: "set_password", user_id: nieuw.id, password: "EenLangGenoegWachtwoord1" },
+    { id: "u4", type: "set_password", user_id: nieuw.id },
     { id: "u5", type: "logout_user", user_id: nieuw.id },
     { id: "u6", type: "delete_user", user_id: eigenaar.id },
     { id: "u7", type: "update_user", user_id: eigenaar.id, admin: false },
@@ -1115,15 +1163,16 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   ok("Gebruikers: wachtwoord eigenaar niet wijzigen", U.u11 && !U.u11.ok && /eigenaar/.test(U.u11.error), JSON.stringify(U.u11));
   ok("Gebruikers: eigenaar niet afmelden", U.u12 && !U.u12.ok && /eigenaar/.test(U.u12.error), JSON.stringify(U.u12));
   ok("Gebruikers: rechten en naam aanpassen", U.u2 && U.u2.ok && U.u2.result.admin === true && U.u2.result.name === "Klant Beheer", JSON.stringify(U.u2));
-  ok("Gebruikers: te kort wachtwoord geweigerd", U.u3 && !U.u3.ok && /12 tekens/.test(U.u3.error), JSON.stringify(U.u3));
-  ok("Gebruikers: wachtwoord wijzigen", U.u4 && U.u4.ok && !U.u4.result.password && (await login("klanttest", "EenLangGenoegWachtwoord1")) && !(await login("klanttest", nieuw.password)), JSON.stringify(U.u4));
+  ok("Gebruikers: meegestuurd wachtwoord geweigerd", U.u3 && !U.u3.ok && U.u3.code === "handtekening_ongeldig", JSON.stringify(U.u3));
+  ok("Gebruikers: wachtwoord wijzigen", U.u4 && U.u4.ok && (await login("klanttest", U.u4.result.password)) && !(await login("klanttest", nieuw.password)), JSON.stringify(U.u4 && { ok: U.u4.ok, error: U.u4.error }));
+  const tweede = U.u4 && U.u4.result && U.u4.result.password;
   ok("Gebruikers: overal afmelden", U.u5 && U.u5.ok, JSON.stringify(U.u5));
   ok("Gebruikers: eigenaar niet verwijderen", U.u6 && !U.u6.ok && /eigenaar/.test(U.u6.error), JSON.stringify(U.u6));
   ok("Gebruikers: eigenaar blijft beheerder", U.u7 && !U.u7.ok && /eigenaar/.test(U.u7.error), JSON.stringify(U.u7));
   ok("Gebruikers: dubbele gebruikersnaam geweigerd", U.u8 && !U.u8.ok && /bestaat al/.test(U.u8.error), JSON.stringify(U.u8));
   ok("Gebruikers: ongeldige gebruikersnaam geweigerd", U.u9 && !U.u9.ok, JSON.stringify(U.u9));
   U = await batch([{ id: "u10", type: "delete_user", user_id: nieuw.id }]);
-  ok("Gebruikers: verwijderen", U.u10 && U.u10.ok && !(await login("klanttest", "EenLangGenoegWachtwoord1")), JSON.stringify(U.u10));
+  ok("Gebruikers: verwijderen", U.u10 && U.u10.ok && !(await login("klanttest", tweede)), JSON.stringify(U.u10));
   // v1.44.0: mailadres als gebruikersnaam (afspraak met de Work-app), 3 tot 64 tekens
   {
     const lang = "test.namen+" + "a".repeat(41) + "@example.com"; // 64 tekens
@@ -1145,8 +1194,8 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
     ok("Gebruikers: zelfde mailadres in hoofdletters is dubbel", U.m4 && !U.m4.ok && U.m4.code === "username_exists", JSON.stringify(U.m4));
     U = await batch([
       { id: "m5", type: "update_user", user_id: f1.id, username: "facilitair@example.com" },
-      { id: "m6", type: "update_user", user_id: f1.id, username: "geen geldig@adres" },
-      { id: "m8", type: "update_user", user_id: f1.id, username: lang },
+      { id: "m6", type: "update_user", user_id: f1.id, naam: "facilitair@example.com", username: "geen geldig@adres" },
+      { id: "m8", type: "update_user", user_id: f1.id, naam: "facilitair@example.com", username: lang },
     ]);
     ok("Gebruikers: gebruikersnaam wijzigen naar ander mailadres", U.m5 && U.m5.ok && U.m5.result.username === "facilitair@example.com" && (await login("facilitair@example.com", f1.password)) && !(await login("facilities@example.com", f1.password)), JSON.stringify(U.m5));
     ok("Gebruikers: ongeldige nieuwe gebruikersnaam met code", U.m6 && !U.m6.ok && U.m6.code === "username_invalid" && !!U.m6.regel, JSON.stringify(U.m6));
@@ -1176,13 +1225,13 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
     const core = (uid) => (rd("frontend.user_data_" + uid) || {}).core || {};
     const statusNu = async () => (await (await fetch(BASE + "/api/services/btechnics_branding/send_status?return_response", { method: "POST", headers: H, body: "{}" })).json()).service_response.bericht;
     U = await batch([
-      { id: "rol1", type: "create_user", name: "Ine Test", username: "ine.test", password: "EenLangGenoegWachtwoord2", role: "admin" },
+      { id: "rol1", type: "create_user", name: "Ine Test", username: "ine.test", role: "admin" },
       { id: "rol2", type: "create_user", name: "Arne Test", username: "arne.test", role: "medewerker" },
       { id: "rol3", type: "create_user", name: "Fout", username: "fout.test", admin: true, role: "medewerker" },
       { id: "rol9", type: "set_role", user_id: eigenaar.id, role: "baas" },
     ]);
     const ine = U.rol1 && U.rol1.result, arne = U.rol2 && U.rol2.result;
-    ok("Rollen: aanmaken als admin (gewone HA-gebruiker)", U.rol1 && U.rol1.ok && ine.role === "admin" && ine.admin === false && !ine.password && (await login("ine.test", "EenLangGenoegWachtwoord2")), JSON.stringify(U.rol1));
+    ok("Rollen: aanmaken als admin (gewone HA-gebruiker)", U.rol1 && U.rol1.ok && ine.role === "admin" && ine.admin === false && (await login("ine.test", ine.password)), JSON.stringify(U.rol1 && { ok: U.rol1.ok, error: U.rol1.error }));
     ok("Rollen: aanmaken als medewerker", U.rol2 && U.rol2.ok && arne.role === "medewerker" && arne.admin === false, JSON.stringify(U.rol2 && { ...U.rol2, result: { ...arne, password: "***" } }));
     ok("Rollen: admin en role die elkaar tegenspreken geweigerd", U.rol3 && !U.rol3.ok && /tegen/.test(U.rol3.error), JSON.stringify(U.rol3));
     ok("Rollen: onbekende rol geweigerd", U.rol9 && !U.rol9.ok && /rol moet/.test(U.rol9.error), JSON.stringify(U.rol9));
@@ -1208,7 +1257,7 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
       ok("Rollen 1.50: leesbare titels voor de standaardpanelen", !!lb && lb.title === "Activiteit" && !!hi && hi.title === "Geschiedenis" && pn.every((p) => typeof p.bewerkbaar === "boolean") && !pn.some((p) => /^[a-z_]+$/.test(p.title) && ["energy", "history", "logbook", "media_browser", "calendar", "map"].includes(p.title)), JSON.stringify(pn.map((p) => p.url_path + "=" + p.title)));
     }
     // v1.50.0: eigen rol via de websocket, als die gebruiker
-    const tIne = await tokenVoor("ine.test", "EenLangGenoegWachtwoord2");
+    const tIne = await tokenVoor("ine.test", ine.password);
     const tArne = arne && arne.password ? await tokenVoor("arne.test", arne.password) : null;
     const mrI = tIne ? await wsAls(tIne, { type: "btechnics_branding/my_role" }) : null;
     const mrA = tArne ? await wsAls(tArne, { type: "btechnics_branding/my_role" }) : null;
@@ -1275,7 +1324,7 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
       { id: "rol11", type: "set_role", user_id: arne.id, role: "gebruiker" },
       { id: "rol12", type: "update_user", user_id: ine.id, active: false },
     ]);
-    ok("Rollen: terug naar gewone gebruiker en uitschakelen", U.rol11 && U.rol11.ok && U.rol11.result.admin === false && U.rol11.result.role === "gebruiker" && U.rol12 && U.rol12.ok && U.rol12.result.active === false && !(await login("ine.test", "EenLangGenoegWachtwoord2")), JSON.stringify([U.rol11, U.rol12]));
+    ok("Rollen: terug naar gewone gebruiker en uitschakelen", U.rol11 && U.rol11.ok && U.rol11.result.admin === false && U.rol11.result.role === "gebruiker" && U.rol12 && U.rol12.ok && U.rol12.result.active === false && !(await login("ine.test", ine.password)), JSON.stringify([U.rol11, U.rol12]));
     // review v1.49.0: uit het beheer halen geeft onze verborgen panelen terug, de rest blijft
     let hA2 = side(arne.id);
     U = await batch([{ id: "rol16", type: "set_dashboards", dashboards: { map: ["admin"] } }]);
@@ -1402,7 +1451,8 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   const sm = (await (await fetch(BASE + "/api/services/btechnics_branding/send_status?return_response", { method: "POST", headers: H, body: "{}" })).json()).service_response.bericht;
   ok("Gebruikers: klant ziet een melding in HA", (sm.logs.notifications || []).some((n) => /gebruikersbeheer/i.test(n.title)), (sm.logs.notifications || []).map((n) => n.title).join(","));
   const hlog = await (await fetch(BASE + "/api/error_log", { headers: H })).text().catch(() => "");
-  ok("Gebruikers: wachtwoord nergens in het HA log", !hlog.includes("EenLangGenoegWachtwoord1") && !(nieuw && hlog.includes(nieuw.password)), "");
+  ok("Gebruikers: wachtwoord nergens in het HA log", gemaakt.length > 5 && !gemaakt.some((w) => hlog.includes(w)), gemaakt.length + " wachtwoorden");
+  ok("Gebruikers: elk wachtwoord vertrok verzegeld", leesbaar.length === 0, leesbaar.join(","));
 
   // v1.46.0: deurtoegang vanuit Btechnics Work (btechnics_toegang.werk)
   {

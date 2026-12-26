@@ -66,11 +66,14 @@ async def async_execute(hass: HomeAssistant, options: dict, cmd: dict) -> Any:
     door = cmd.get("door")
     if door is not None and not isinstance(door, str):
         raise ValueError("door moet tekst zijn")
+    if actie == "overzicht":
+        velden = {}  # mag zonder bevestiging, dus zonder keuzes
     if not available(hass):
         raise CommandError("Btechnics Toegang is niet geinstalleerd bij deze klant",
                            "toegang_ontbreekt")
     try:
-        return await _call(hass, actie.strip(), velden, (door or "").strip()[:80] or None)
+        data = await _call(hass, actie.strip(), velden, (door or "").strip()[:80] or None)
+        return strip_secrets(data) if actie == "overzicht" else data
     except TimeoutError as err:
         msg = f"Btechnics Toegang antwoordt niet binnen {_TIMEOUT_S} s"
         raise CommandError(msg, "toegang", msg) from err
