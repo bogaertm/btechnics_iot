@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.62.1";
+const BT_VERSION = "1.62.2";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,

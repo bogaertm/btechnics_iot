@@ -41,6 +41,10 @@ _DIR = pathlib.Path(__file__).parent
 
 _JS_FILE = str(_DIR / "btechnics-branding.js")
 _JS_URL = "/btechnics_branding/btechnics-branding.js"
+_BT_VERSION = "1.62.2"
+# Adres met versie. De service worker van HA geeft een gekend adres eerst uit zijn
+# eigen cache, dus zonder versie draait na een update nog een keer het oude script.
+_JS_SRC = f"{_JS_URL}?v={_BT_VERSION}"
 
 _ICON_512_FILE = str(_DIR / "app-icon-512.png")
 _ICON_512_URL = "/btechnics_branding/app-icon-512.png"
@@ -125,7 +129,7 @@ _LIGHT_SCRIPT = (
 )
 _DARK_MQ_RE = re.compile(r"\(\s*prefers-color-scheme\s*:\s*dark\s*\)")
 _COLOR_SCHEME_RE = re.compile(r'(<meta\s+name="color-scheme"\s+content=")[^"]*(")')
-_EXT_SCRIPT = '<script src="/btechnics_branding/btechnics-branding.js" type="module"></script>'
+_EXT_SCRIPT = f'<script src="{_JS_SRC}" type="module"></script>'
 
 # WOORDKEUZE VOOR WONINGEN EN BEDRIJVEN.
 # HA spreekt in het Nederlands overal van "woning", "je huis" en "Welkom thuis".
@@ -705,7 +709,6 @@ def _health(hass) -> dict:
 # combinatie van HA en Btechnics IOT meldt dat alles werkt, is die versie
 # bevestigd. Latere probleemmeldingen van een enkel scherm op een bevestigde
 # versie worden genegeerd (enkel gelogd). Na een update begint het opnieuw.
-_BT_VERSION = "1.62.1"
 _HEALTH_STORE = f"{DOMAIN}.health"
 
 
@@ -889,7 +892,7 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
     hass.http.register_view(app_download.AppDownloadView())
 
     try:
-        frontend.add_extra_js_url(hass, _JS_URL)
+        frontend.add_extra_js_url(hass, _JS_SRC)
     except Exception as err:
         _health(hass)["backend"].add("js")
         _LOGGER.warning("add_extra_js_url: %s", err)
