@@ -44,7 +44,7 @@ _PAGE = """<!doctype html>
 <style>
 @font-face{font-family:Raleway;font-weight:400;font-display:swap;font-feature-settings:"lnum" 1;src:url("/btechnics_branding/fonts/Raleway-400.woff2?v=__V__") format("woff2")}
 @font-face{font-family:Raleway;font-weight:700;font-display:swap;font-feature-settings:"lnum" 1;src:url("/btechnics_branding/fonts/Raleway-700.woff2?v=__V__") format("woff2")}
-:root{--bg:#fafafa;--card:#fff;--text:#1d1a18;--muted:#5f5a55;--line:#e8e3df;--petrol:#04212B;--orange:#ED6928}
+:root{--bg:#fafafa;--card:#fff;--text:#16130F;--muted:#5D564E;--line:#E4DDD2;--petrol:#04212B;--orange:#ED6928}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:560px;margin:0 auto;padding:32px 16px}
@@ -55,7 +55,7 @@ h1{font-size:22px;margin:0 0 8px}
 h2{font-size:17px;margin:28px 0 10px}
 p{color:var(--muted);line-height:1.5;margin:0 0 18px}
 .buttons{display:flex;flex-direction:column;gap:12px}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 18px;border-radius:12px;cursor:pointer;
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 18px;border-radius:999px;cursor:pointer;
   font-weight:700;font-size:16px;font-family:inherit;text-decoration:none;border:2px solid #FBDDCB;color:var(--petrol);background:#FBDDCB}
 .btn.main{background:var(--petrol);border-color:var(--petrol);color:#fff}
 @media (hover:hover){.btn:hover{background:#F8CDB3;border-color:#F8CDB3}.btn.main:hover{background:#1A4553;border-color:#1A4553}}
