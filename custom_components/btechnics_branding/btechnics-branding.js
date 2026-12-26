@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.62.2";
+const BT_VERSION = "1.62.3";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -828,6 +828,37 @@ function patchSidebarAppItem() {
   deepQuery(document, "ha-sidebar").forEach(el => { try { el.requestUpdate("_panelOrder", null); } catch (e) {} });
 }
 
+// Verwerkersovereenkomst als rij bij Instellingen, net voor "Info" (overeenkomst.py).
+// Het paneel bestaat enkel als er een pdf opgeladen is, en enkel voor beheerders. De
+// lijst krijgt haar rijen via "pages"; wij voegen er een toe bij het tekenen, zodat HA
+// ze zelf tekent. Verandert die opbouw in een latere HA, dan ontbreekt enkel de rij.
+const BT_OVK_PANEL = "btechnics-overeenkomst";
+const BT_OVK_TXT = {
+  nl: ["Verwerkersovereenkomst", "Welke gegevens Btechnics verwerkt en waarom"],
+  fr: ["Contrat de sous-traitance", "Quelles données Btechnics traite et pourquoi"],
+  en: ["Data processing agreement", "Which data Btechnics processes and why"],
+};
+function patchOvereenkomst() {
+  const L = customElements.get("ha-config-navigation-list");
+  const P = L && L.prototype;
+  if (!P || P._btOvk || typeof P.render !== "function") return;
+  const orig = P.render;
+  P.render = function () {
+    const pages = this.pages, hass = btHass();
+    const i = Array.isArray(pages) ? pages.findIndex(p => p && p.path === "/config/info") : -1;
+    if (i < 0 || !hass || !hass.panels || !hass.panels[BT_OVK_PANEL]) return orig.call(this);
+    const T = BT_OVK_TXT[String(hass.language || "nl").slice(0, 2)] || BT_OVK_TXT.nl;
+    const rij = {
+      path: "/" + BT_OVK_PANEL, name: T[0], description: T[1], iconColor: "#04212B",
+      iconPath: "M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20M8,12H16V14H8V12M8,16H13V18H8V16Z",
+    };
+    const eigen = Object.create(this, { pages: { value: [...pages.slice(0, i), rij, ...pages.slice(i)] } });
+    return orig.call(eigen);
+  };
+  P._btOvk = true;
+  deepQuery(document, "ha-config-navigation-list").forEach(el => { try { el.requestUpdate(); } catch (e) {} });
+}
+
 // Rol van de aangemelde gebruiker op de profielpagina, en "Zijbalk bewerken"
 // weg voor Admin, Medewerker en Gebruiker (de zijbalk volgt hun rol, zie roles.py).
 // Dat is cosmetisch: de server zet verborgen panelen ook zelf opnieuw verborgen.
@@ -1026,6 +1057,7 @@ function patchAllInner() {
   patchLoginPage();
   patchSidebar();
   patchSidebarAppItem();
+  patchOvereenkomst();
   patchProfile();
   patchInlineLogos();
   patchExternalLinks();

@@ -14,6 +14,7 @@ De andere modules:
 - toegang.py       deurtoegang via Btechnics Toegang
 - desktop.py       desktop-apps die met deze installatie verbonden zijn
 - app_download.py  pagina IOT APP (installeren als app)
+- overeenkomst.py  verwerkersovereenkomst van de klant bij Instellingen
 - diagnostics.py   diagnose downloaden zonder persoonsgegevens
 
 De versiegeschiedenis staat in de releases op GitHub.
@@ -32,7 +33,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
-from . import app_download, auto_update, desktop, remote, status
+from . import app_download, auto_update, desktop, overeenkomst, remote, status
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ _DIR = pathlib.Path(__file__).parent
 
 _JS_FILE = str(_DIR / "btechnics-branding.js")
 _JS_URL = "/btechnics_branding/btechnics-branding.js"
-_BT_VERSION = "1.62.2"
+_BT_VERSION = "1.62.3"
 # Adres met versie. De service worker van HA geeft een gekend adres eerst uit zijn
 # eigen cache, dus zonder versie draait na een update nog een keer het oude script.
 _JS_SRC = f"{_JS_URL}?v={_BT_VERSION}"
@@ -890,6 +891,7 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
     await _load_health(hass)
     hass.http.register_view(BtechnicsBrandingHealthView(hass))
     hass.http.register_view(app_download.AppDownloadView())
+    overeenkomst.async_register(hass)
 
     try:
         frontend.add_extra_js_url(hass, _JS_SRC)
@@ -925,6 +927,7 @@ async def async_setup_entry(hass: HomeAssistant, entry) -> bool:
     from . import roles
     await roles.async_setup(hass)
     app_download.async_setup(hass)  # zijbalk-item om de desktop-app te downloaden
+    await overeenkomst.async_update_panel(hass)
 
     if hass.is_running:
         hass.async_create_task(_delayed())
@@ -939,6 +942,7 @@ async def async_update_listener(hass: HomeAssistant, entry) -> None:
     # Geen herlaad (de views en routes zijn al geregistreerd); enkel herplannen.
     auto_update.async_schedule(hass, dict(entry.options))
     auto_update.apply_options(hass, dict(entry.options))
+    await overeenkomst.async_update_panel(hass)
     async_dispatcher_send(hass, status.SIGNAL_CHANGED, "instellingen")
 
 
@@ -950,6 +954,7 @@ async def async_unload_entry(hass: HomeAssistant, entry) -> bool:
     remote.async_teardown(hass)
     desktop.async_unload(hass)
     app_download.async_unload(hass)
+    overeenkomst.async_unload(hass)
     # Services weg, anders werken ze verder met de oude instellingen
     for service in ("run_updates", "send_status"):
         hass.services.async_remove(DOMAIN, service)
@@ -963,6 +968,7 @@ async def async_remove_entry(hass: HomeAssistant, entry) -> None:
 
     def _cleanup() -> None:
         _remove_customer_logo(hass)
+        overeenkomst.verwijder(hass)
         folder = pathlib.Path(hass.config.path(CUSTOMER_LOGO_DIR))
         try:
             if folder.is_dir() and not any(folder.iterdir()):

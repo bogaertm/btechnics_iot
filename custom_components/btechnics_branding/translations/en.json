@@ -26,6 +26,8 @@
           "customer_logo": "Upload customer logo (png, jpg, svg, webp)",
           "customer_logo_scale": "Customer logo size (% of the Btechnics logo)",
           "remove_customer_logo": "Remove customer logo",
+          "overeenkomst": "Upload the data processing agreement of this customer (pdf)",
+          "remove_overeenkomst": "Remove the data processing agreement",
           "auto_update": "Automatic updates",
           "auto_update_time": "Update time",
           "auto_update_categories": "What may be updated automatically",
@@ -42,7 +44,8 @@
     },
     "error": {
       "invalid_logo": "File is not a valid image (png, jpg, svg, webp or gif).",
-      "status_url_https": "The address must start with https://."
+      "status_url_https": "The address must start with https://.",
+      "invalid_pdf": "File is not a valid pdf or is larger than 10 MB."
     }
   },
   "issues": {

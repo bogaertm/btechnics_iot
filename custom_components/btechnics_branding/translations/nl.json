@@ -26,6 +26,8 @@
           "customer_logo": "Klantenlogo uploaden (png, jpg, svg, webp)",
           "customer_logo_scale": "Grootte klantenlogo (% van het Btechnics logo)",
           "remove_customer_logo": "Klantenlogo verwijderen",
+          "overeenkomst": "Verwerkersovereenkomst van deze klant opladen (pdf)",
+          "remove_overeenkomst": "Verwerkersovereenkomst verwijderen",
           "auto_update": "Automatische updates",
           "auto_update_time": "Uur van de updates",
           "auto_update_categories": "Wat mag automatisch bijgewerkt worden",
@@ -42,7 +44,8 @@
     },
     "error": {
       "invalid_logo": "Bestand is geen geldige afbeelding (png, jpg, svg, webp of gif).",
-      "status_url_https": "Het adres moet met https:// beginnen."
+      "status_url_https": "Het adres moet met https:// beginnen.",
+      "invalid_pdf": "Bestand is geen geldige pdf of is groter dan 10 MB."
     }
   },
   "issues": {

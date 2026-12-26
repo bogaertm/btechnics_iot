@@ -8,6 +8,9 @@ from homeassistant import config_entries
 from homeassistant.components.file_upload import process_uploaded_file
 from homeassistant.core import callback
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
+
+from . import overeenkomst
 
 DOMAIN = "btechnics_branding"
 DEFAULT_LOGIN_TEXT = "Btechnics IOT"
@@ -114,6 +117,8 @@ class BtechnicsBrandingOptionsFlow(config_entries.OptionsFlow):
             options = dict(current)
             file_id = user_input.pop("customer_logo", None)
             remove = user_input.pop("remove_customer_logo", False)
+            pdf_id = user_input.pop("overeenkomst", None)
+            pdf_remove = user_input.pop("remove_overeenkomst", False)
             # Leeg veld = sleutel ongewijzigd; wissen met het vinkje
             token = (user_input.pop("status_token", "") or "").strip()
             remove_token = user_input.pop("status_token_remove", False)
@@ -145,6 +150,20 @@ class BtechnicsBrandingOptionsFlow(config_entries.OptionsFlow):
                 await self.hass.async_add_executor_job(_remove_customer_logo, self.hass)
                 options.pop("customer_logo_file", None)
 
+            if pdf_id and not errors:
+                try:
+                    ok = await self.hass.async_add_executor_job(overeenkomst.bewaar, self.hass, pdf_id)
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.warning("BT: overeenkomst opladen mislukt: %s", err)
+                    ok = False
+                if ok:
+                    options[overeenkomst.OPT_DATUM] = dt_util.now().date().isoformat()
+                else:
+                    errors["overeenkomst"] = "invalid_pdf"
+            if pdf_remove and not pdf_id and not errors:
+                await self.hass.async_add_executor_job(overeenkomst.verwijder, self.hass)
+                options.pop(overeenkomst.OPT_DATUM, None)
+
             if not errors:
                 return self.async_create_entry(title="", data=options)
 
@@ -172,6 +191,13 @@ class BtechnicsBrandingOptionsFlow(config_entries.OptionsFlow):
         }
         if has_logo:
             schema[vol.Optional("remove_customer_logo", default=False)] = bool
+
+        # Verwerkersovereenkomst van deze klant (overeenkomst.py)
+        schema[vol.Optional("overeenkomst")] = selector.FileSelector(
+            selector.FileSelectorConfig(accept="application/pdf")
+        )
+        if current.get(overeenkomst.OPT_DATUM):
+            schema[vol.Optional("remove_overeenkomst", default=False)] = bool
 
         # Automatische updates
         schema[vol.Optional("auto_update", default=current.get("auto_update", False))] = bool
