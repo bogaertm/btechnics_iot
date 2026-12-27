@@ -85,7 +85,7 @@ ok("Manifest 1.53.0: PWA, geen HA-app", man.prefer_related_applications === fals
   const ic = man.icons || [];
   const any = ic.filter((i) => i.purpose === "any").map((i) => i.sizes).sort().join();
   const mask = ic.filter((i) => i.purpose === "maskable").map((i) => i.sizes).sort().join();
-  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.62\.3$/.test(i.src)), JSON.stringify(ic));
+  ok("Manifest 1.51: any en maskable 192 en 512", any === "192x192,512x512" && mask === "192x192,512x512" && ic.every((i) => /\?v=1\.62\.4$/.test(i.src)), JSON.stringify(ic));
   const m512 = ic.find((i) => i.purpose === "maskable" && i.sizes === "512x512");
   ok("Manifest 1.51: maskable bestand klopt", !!m512 && (await bytes(m512.src)).equals(fs.readFileSync(path.join(COMP, "app-icon-maskable-512.png"))));
   ok("Manifest 1.51: themakleur petrol #04212b", String(man.theme_color).toLowerCase() === "#04212b" && String(man.background_color).toLowerCase() === "#04212b", man.theme_color + " " + man.background_color);
@@ -97,11 +97,11 @@ ok("Index: titel", index.includes("<title>Btechnics IOT</title>"));
 ok("Index: opstartlogo", index.includes("/btechnics_branding/logo.svg") && !index.includes("home-assistant-logo-loading.svg"));
 ok("Index: naam beginscherm", !index.includes('content="Home Assistant"'));
 ok("Index: Btechnics script geladen", index.includes("/btechnics_branding/btechnics-branding.js"));
-ok("Index: script een keer, met versie in het adres", (index.match(/import\("[^"]*btechnics-branding\.js[^"]*"\)/g) || []).join() === 'import("/btechnics_branding/btechnics-branding.js?v=1.62.3")' && !/btechnics-branding\.js(?!\?v=1\.62\.3)/.test(index));
+ok("Index: script een keer, met versie in het adres", (index.match(/import\("[^"]*btechnics-branding\.js[^"]*"\)/g) || []).join() === 'import("/btechnics_branding/btechnics-branding.js?v=1.62.4")' && !/btechnics-branding\.js(?!\?v=1\.62\.4)/.test(index));
 
 const auth = await text("/auth/authorize?response_type=code&client_id=" + encodeURIComponent(CLIENT_ID) + "&redirect_uri=" + encodeURIComponent(CLIENT_ID));
 ok("Aanmeldscherm: script en titel", auth.includes("btechnics-branding.js") && auth.includes("Btechnics IOT"));
-ok("Aanmeldscherm: script een keer, met versie in het adres", (auth.match(/btechnics-branding\.js/g) || []).length === 1 && auth.includes('src="/btechnics_branding/btechnics-branding.js?v=1.62.3"'));
+ok("Aanmeldscherm: script een keer, met versie in het adres", (auth.match(/btechnics-branding\.js/g) || []).length === 1 && auth.includes('src="/btechnics_branding/btechnics-branding.js?v=1.62.4"'));
 
 const icon = fs.readFileSync(path.join(COMP, "app-icon-192.png"));
 ok("Static favicon vervangen", (await bytes("/static/icons/favicon-192x192.png")).equals(icon));
@@ -111,11 +111,11 @@ ok("Static maskable icoon vervangen", (await bytes("/static/icons/maskable_icon-
   const apple = fs.readFileSync(path.join(COMP, "app-icon-apple-180.png"));
   const link = (index.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*rel="apple-touch-icon"/) || []);
   const href = link[1] || link[2] || "";
-  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.62\.3$/.test(href) && (await bytes(href)).equals(apple), href);
+  ok("iPhone: apple-touch-icon is het iOS-icoon", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.62\.4$/.test(href) && (await bytes(href)).equals(apple), href);
   ok("iPhone: oud HA-adres geeft ook het iOS-icoon", (await bytes("/static/icons/favicon-apple-180x180.png")).equals(apple));
   ok("Safari: geen mask-icon meer in de HTML, oud adres geeft het app-icoon", !/rel="mask-icon"/.test(index) && (await bytes("/static/icons/mask-icon.svg")).equals(fs.readFileSync(path.join(COMP, "app-icon.svg"))));
   const lsvg = fs.readFileSync(path.join(COMP, "logo.svg"));
-  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.62.3")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
+  ok("v1.52.0: logo altijd licht, geen donkere versie", (await bytes("/btechnics_branding/logo.svg?v=1.62.4")).equals(lsvg) && !/prefers-color-scheme/.test(lsvg.toString()) && !fs.existsSync(path.join(COMP, "logo-dark.svg")) && fs.readFileSync(path.join(COMP, "brand/dark_logo.png")).equals(fs.readFileSync(path.join(COMP, "brand/logo.png"))));
   ok("Index: theme-color petrol #04212b", /name="theme-color" content="#04212b"/i.test(index), (index.match(/name="theme-color"[^>]*/) || [""])[0]);
 }
 // Pagina's van andere integraties houden hun eigen headers en cookies
@@ -276,10 +276,10 @@ const ui = await page.evaluate(async () => {
 ok("UI: titel", ui.title.includes("Btechnics IOT"), ui.title);
 ok("UI: logo in zijbalk", ui.sidebarLogo);
 // v1.52.0: de JS mag de apple-touch-icon niet weghalen; zijbalk volgt het thema
-ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.62\.3$/.test(ui.appleLink), ui.appleLink);
+ok("UI 1.51: apple-touch-icon blijft in de pagina", /^\/btechnics_branding\/app-icon-apple-180\.png\?v=1\.62\.4$/.test(ui.appleLink), ui.appleLink);
 ok("UI 1.51: favicon enkel het Btechnics icoon", ui.iconLinks.length >= 1 && ui.iconLinks.every((h) => /^\/btechnics_branding\//.test(h)), JSON.stringify(ui.iconLinks));
 // v1.53.0: petrol zijbalkkop met het btechnics.be logo met baseline (witte tekst), petrol bovenbalk
-ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.62.3" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
+ok("UI 1.56.0: zijbalklogo zonder baseline", ui.sidebarLogoSrc === "/btechnics_branding/logo-zijbalk.svg?v=1.62.4" && (await bytes(ui.sidebarLogoSrc)).equals(fs.readFileSync(path.join(COMP, "logo-zijbalk.svg"))), JSON.stringify({ src: ui.sidebarLogoSrc, dark: ui.dark }));
 ok("UI 1.56.0: geen witte klantband zonder klantlogo of eigen tekst", ui.klantband === false, String(ui.klantband));
 ok("UI 1.55.1: geen lichte streep naast de petrol zijbalkkop", ui.shellRand === null || (ui.shellRand === "0px" && ui.sbLijn), JSON.stringify({ rand: ui.shellRand, lijn: ui.sbLijn }));
 ok("UI 1.56.1: actief item is een petrol pil met witte tekst, zonder streep", !!ui.sel && ui.sel.bg === "rgb(4, 33, 43)" && parseFloat(ui.sel.radius) >= 20 && ui.sel.schaduw === "none" && ui.sel.voor === "none" && ui.sel.h === 40 && ui.sel.tekst === "rgb(255, 255, 255)" && ui.sel.gewicht === "700" && ui.sel.icoon === "rgb(255, 255, 255)" && ui.sel.focusBg === "#04212B" && ui.sel.focusR === "999px" && ui.sel.overflow === "visible", JSON.stringify(ui.sel));
@@ -563,8 +563,50 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   await lp.goto(BASE + "/auth/authorize?response_type=code&client_id=" + encodeURIComponent(CLIENT_ID) + "&redirect_uri=" + encodeURIComponent(CLIENT_ID));
   await sleep(6000);
   const src = await lp.evaluate(() => document.querySelector(".content > .header img")?.getAttribute("src") || "");
-  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.62.3", src);
+  ok("Aanmeldscherm 1.53.0: btechnics.be logo", src === "/btechnics_branding/logo.svg?v=1.62.4", src);
+  // Velden: een rand die enkel van kleur wisselt, geen lijn onderaan en geen ring (stijlgids, Formulieren)
+  // Oudere versies van Home Assistant gebruiken hier een gewone ha-input.
+  await lp.locator("ha-auth-form input, ha-auth-textfield input").first().focus(); await sleep(600);
+  const vakken = await lp.evaluate(() => {
+    const uit = [];
+    const maat = (e) => { const st = getComputedStyle(e), na = getComputedStyle(e, "::after"); uit.push([st.borderTopWidth === st.borderBottomWidth && parseFloat(st.borderTopWidth) >= 1 ? "rand" : "geen rand", st.borderTopColor, st.backgroundColor, st.outlineStyle, st.boxShadow, na.content === "none" || na.display === "none" ? "geen lijn" : "lijn"].join(" ")); };
+    const loop = (r) => r.querySelectorAll("*").forEach((e) => {
+      if (e.localName === "ha-auth-textfield") maat(e.querySelector(".base"));
+      else if (e.localName === "ha-input") maat(e.shadowRoot.querySelector("wa-input").shadowRoot.querySelector("[part~=base]"));
+      else if (e.shadowRoot) loop(e.shadowRoot);
+    });
+    loop(document);
+    return uit;
+  });
+  ok("Velden: aanmelden met een rand, actief petrol", vakken.length === 2 && vakken[0] === "rand rgb(4, 33, 43) rgb(255, 255, 255) none none geen lijn" && vakken[1] === "rand rgb(125, 134, 138) rgb(255, 255, 255) none none geen lijn", JSON.stringify(vakken));
   await c.close();
+}
+
+// ---------------------------------------------------------------- velden volgens de stijlgids
+{
+  await page.goto(BASE + "/config/general"); await sleep(6000);
+  const veld = () => page.evaluate(() => {
+    const uit = {};
+    const maat = (e) => { const st = getComputedStyle(e), na = getComputedStyle(e, "::after"); return [st.borderTopWidth === st.borderBottomWidth && parseFloat(st.borderTopWidth) >= 1 ? "rand" : "geen rand", st.borderTopColor, st.backgroundColor, st.outlineStyle, st.boxShadow, na.content === "none" || na.display === "none" ? "geen lijn" : "lijn"].join(" "); };
+    const loop = (r) => r.querySelectorAll("*").forEach((e) => {
+      if (e.shadowRoot) loop(e.shadowRoot);
+      if (e.localName === "ha-input") (uit.invoer ??= []).push(maat(e.shadowRoot.querySelector("wa-input").shadowRoot.querySelector("[part~=base]")));
+      if (e.localName === "ha-picker-field") (uit.lijst ??= []).push(maat(e.shadowRoot.querySelector(".field") || e.shadowRoot.querySelector("ha-combo-box-item")));
+    });
+    loop(document);
+    return uit;
+  });
+  const RUST = "rand rgb(125, 134, 138) rgb(255, 255, 255) none none geen lijn", ACTIEF = "rand rgb(4, 33, 43) rgb(255, 255, 255) none none geen lijn";
+  const naam = page.locator("ha-input input").first();
+  await naam.focus(); await page.keyboard.press("Tab"); await page.keyboard.press("Shift+Tab"); await sleep(600);
+  const v = await veld();
+  ok("Velden: invoer en keuzelijst met een rand, ook met het toetsenbord zonder ring", !!v.invoer && v.invoer[0] === ACTIEF && v.invoer.slice(1).every((x) => x === RUST) && !!v.lijst && v.lijst.length >= 3 && v.lijst.every((x) => x === RUST), JSON.stringify(v));
+  const fout = await page.locator("ha-input").first().evaluate(async (e) => {
+    const vak = e.shadowRoot.querySelector("wa-input").shadowRoot.querySelector("[part~=base]"), dik = () => parseFloat(getComputedStyle(vak).borderTopWidth);
+    const gewoon = dik(); e.invalid = true; await e.updateComplete; await new Promise((r) => setTimeout(r, 500));
+    const uit = { gewoon, fout: dik(), kleur: getComputedStyle(vak).borderTopColor }; e.invalid = false; return uit;
+  });
+  ok("Velden: een fout houdt een dikkere rode rand, ook in het actieve veld", fout.fout > fout.gewoon && fout.kleur === "rgb(179, 19, 46)", JSON.stringify(fout));
 }
 
 // ---------------------------------------------------------------- aanmeldscherm zonder ons script (v1.41.0)
@@ -925,13 +967,13 @@ ok("Index 1.53.0: geen banner voor de Home Assistant iOS-app", !/apple-itunes-ap
   // v1.33.1: https verplicht (behalve lokaal adres)
   const fout = await setOpts({ ...ALLES, status_url: "http://work.btechnics.be/api/iot/status", status_token: "testsleutel" });
   ok("Status: http naar buiten geweigerd", fout.f.type === "form" && fout.f.errors && fout.f.errors.status_url === "status_url_https", JSON.stringify(fout.f.errors));
-  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.62.3" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
+  ok("Status: inhoud", !!b.instance_id && !!b.versions && b.versions.integration === "1.62.4" && Array.isArray(b.updates.failed) && b.updates.failed.some((u) => u.entity_id === "update.test_faalt") && b.auto_update.enabled === true, JSON.stringify({ id: b.instance_id, v: b.versions, failed: b.updates && b.updates.failed.map((u) => u.entity_id) }));
   {
     const sw = b.software || [];
     const own = sw.find((x) => x.kind === "custom" && x.domain === "btechnics_branding");
     const hacs = sw.find((x) => x.entity_id === "update.test_hacs_integratie");
     const fw = sw.find((x) => x.entity_id === "update.test_faalt");
-    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.62.3" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
+    ok("Status: softwarelijst met alle versies (v1.45.0)", !!own && own.installed === "1.62.4" && !!hacs && hacs.kind === "hacs" && hacs.installed === "v1.0.0" && hacs.up_to_date === true && !!fw && fw.up_to_date === false && fw.latest === "2.0.0", JSON.stringify(sw.map((x) => `${x.kind}:${x.name}=${x.installed}${x.up_to_date === false ? "->" + x.latest : ""}`)));
   }
   ok("Status: geen sleutel in het bericht", !JSON.stringify(b).includes("testsleutel"));
   {

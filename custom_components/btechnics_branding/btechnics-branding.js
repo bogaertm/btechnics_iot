@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.62.3";
+const BT_VERSION = "1.62.4";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -556,7 +556,44 @@ const knop = (sel, vlak, tekst, druk, extra) =>
   sel.map(x => x + " .button:not(.disabled)").join() + "{background-color:" + vlak + "!important;color:" + tekst + "!important" + (extra || "") + "}" +
   sel.map(x => x + " .button:not(.disabled):active").join() + "{background-color:" + druk + "!important}" +
   "@media (hover:hover){" + sel.map(x => x + " .button:not(.disabled):hover").join() + "{background-color:" + druk + "!important}}";
+// Velden: een rand van 1,5px die enkel van kleur wisselt (stijlgids, Formulieren). Een fout houdt 2px.
+// Op een petrol balk (zoekveld op gsm) gelden de lichte waarden, zie VELD_PETROL.
+const VELD = { rust: "var(--bt-veld-rust,#7d868a)", actief: "var(--bt-veld-actief,#04212b)", fout: "#b3132e" };
+const VELD_PETROL = "--bt-veld-rust:#7f9198;--bt-veld-actief:#fff";
+// Bij een verkleinde interface worden 1,5 en 2px allebei 1px; delen door de zoom houdt ze echt
+const veldPx = n => "calc(" + n + "px / var(--bt-zoom,1))";
+const VELD_VLAK = "--ha-color-form-background:#fff;--ha-color-form-background-hover:#fff";
+const veldRand = kleur => "border:" + veldPx(1.5) + " solid " + kleur + "!important;outline:none!important;box-shadow:none!important";
+const veldCss = (base, focus, fout) =>
+  ":host{" + VELD_VLAK + "}" +
+  base + "{" + veldRand(VELD.rust) + ";border-radius:14px!important}" + base + ":after{display:none!important}" +
+  focus + "{border-color:" + VELD.actief + "!important}" +
+  fout + "{border:" + veldPx(2) + " solid " + VELD.fout + "!important}";
+const HA_INPUT_CSS = veldCss("wa-input::part(base)", ":host(:focus-within) wa-input::part(base)",
+  "wa-input.invalid:not([disabled])::part(base),:host(:focus-within) wa-input.invalid::part(base)");
+const CHIPS_VLAK = ":host{--mdc-text-field-fill-color:#fff}";
+const CHIPS_CSS = veldCss("ha-sortable ha-chip-set", "ha-sortable ha-chip-set:focus-within", ":host([invalid]) ha-sortable ha-chip-set") + CHIPS_VLAK;
 const PART_CSS = {
+  "ha-input": HA_INPUT_CSS,
+  "ha-input-search": HA_INPUT_CSS,
+  "ha-textarea": veldCss("wa-textarea::part(base)", ":host(:focus-within) wa-textarea::part(base),:host([focused]) wa-textarea::part(base)",
+    "wa-textarea.invalid:not([disabled])::part(base)") +
+    // Het label heeft een eigen vlak en zou de ronde hoek van de rand afdekken
+    "wa-textarea::part(label){width:calc(100% - 16px)!important;margin-inline:8px!important;padding-inline:8px!important}",
+  // Keuzelijst: tot 2026.9 is de regel zelf het veld, later een vak errond
+  "ha-picker-field": veldCss(".field", ".field:focus-within,:host(.opened) .field", ":host([invalid]) .field") +
+    veldCss("ha-combo-box-item:not(.field *)", "ha-combo-box-item:not(.field *):focus-within,ha-combo-box-item:not(.field *):focus,:host(.opened) ha-combo-box-item:not(.field *)",
+      ":host([invalid]) ha-combo-box-item:not(.field *)") +
+    ".field ha-combo-box-item{--ha-combo-box-item-min-height:53px!important;--ha-combo-box-item-two-line-min-height:53px!important}",
+  "ha-entity-state-content-picker": veldCss(".container", ".container:focus-within", ":host([invalid]) .container") + CHIPS_VLAK,
+  "ha-clock-date-format-picker": veldCss(".container", ".container:focus-within", ":host([invalid]) .container") + CHIPS_VLAK,
+  "ha-entity-name-picker": veldCss(".field", ".field:focus-within", ":host([invalid]) .field") + CHIPS_VLAK,
+  "ha-labels-picker": veldCss("ha-chip-set", "ha-chip-set:focus-within", ":host([invalid]) ha-chip-set") + CHIPS_VLAK,
+  "ha-selector-select": CHIPS_CSS,
+  "ha-entity-type-picker": CHIPS_CSS,
+  // Uur en minuten zijn twee velden: het dubbele punt ertussen heeft geen vlak en geen lijn
+  "ha-base-time-input": ".time-separator,.sign,.sign-divider,ha-icon-button{background:none!important;border-bottom:none!important}" +
+    ".time-separator{margin-inline:0!important;width:8px!important}",
   // Hoofdknop petrol met witte tekst. Tweede knop zacht oranje met petrol tekst: de gevulde knop van
   // HA en de knop naast de hoofdknop onderaan een venster (Annuleren). Losse tekstknoppen blijven tekst.
   "ha-button": knop([":host([variant=brand][appearance~=accent])"], "#04212b", "#fff", "#1a4553", ";font-weight:700") +
@@ -567,7 +604,7 @@ const PART_CSS = {
   "ha-two-pane-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}",
   // Titels van pagina's, vensters en delen van een dashboard
   "hass-subpage": ".main-title{" + TITLE_CSS + "}",
-  "hass-tabs-subpage": ".main-title{" + TITLE_CSS + "}",
+  "hass-tabs-subpage": ".main-title{" + TITLE_CSS + "}::slotted([slot=header]){" + VELD_PETROL + "}",
   "hui-root": ".main-title{" + TITLE_CSS + "}",
   "ha-card": ".card-header,::slotted(.card-header){" + TITLE_CSS + "}",
   "ha-dialog-header": ".header-title{" + TITLE_CSS + "}",
@@ -580,6 +617,13 @@ const PART_CSS = {
   // In een meter ligt de waarschuwing te dicht bij het rood (1,3:1). Goud haalt 3,2:1.
   "ha-gauge": ":host{--warning-color:#f59e32}",
 };
+// Het aanmeldscherm heeft een eigen veld zonder schaduwboom
+if (location.pathname.startsWith("/auth/")) {
+  const st = document.createElement("style");
+  st.textContent = veldCss("html ha-auth-textfield .base", "html ha-auth-textfield .base:focus-within",
+    "html ha-auth-textfield .base.invalid:not(.disabled)").replace(":host{", "ha-auth-textfield{");
+  document.head.appendChild(st);
+}
 // Eerst in de klasse zelf (Lit: elementStyles), zodat nieuwe knoppen meteen juist zijn en niet
 // kort petrol tonen. Wat al bestond, krijgt een gewoon style-element. Een iframe (HACS) blijft
 // ongemoeid: daar gelden onze kleuren en ons lettertype ook niet.
