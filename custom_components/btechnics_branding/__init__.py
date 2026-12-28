@@ -42,7 +42,7 @@ _DIR = pathlib.Path(__file__).parent
 
 _JS_FILE = str(_DIR / "btechnics-branding.js")
 _JS_URL = "/btechnics_branding/btechnics-branding.js"
-_BT_VERSION = "1.62.5"
+_BT_VERSION = "1.62.6"
 # Adres met versie. De service worker van HA geeft een gekend adres eerst uit zijn
 # eigen cache, dus zonder versie draait na een update nog een keer het oude script.
 _JS_SRC = f"{_JS_URL}?v={_BT_VERSION}"

@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.62.5";
+const BT_VERSION = "1.62.6";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -602,6 +602,8 @@ const PART_CSS = {
   "ha-button": knop([":host([variant=brand][appearance~=accent])"], "#04212b", "#fff", "#1a4553", ";font-weight:700") +
     knop([":host([variant=brand][appearance~=filled])", ":host([variant=brand][appearance~=plain][slot=secondaryAction])"],
       "var(--bt-knop-twee,#fbddcb)", "var(--bt-knop-twee-tekst,#04212b)", "var(--bt-knop-twee-druk,#f8cdb3)"),
+  // Een melding onderaan is zwart: daar is petrol tekst niet te lezen
+  "notification-manager": "ha-button[appearance=plain]{--wa-color-on-normal:#fff;--button-color-fill-quiet-active:rgba(255,255,255,.16);--wa-focus-ring-color:#fff}",
   "ha-button-toggle-group": "ha-button{" + KNOP_KEUZE + "}",
   "ha-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}",
   "ha-two-pane-top-app-bar-fixed": ".title,::slotted([slot=title]){" + TITLE_CSS + "}",
