@@ -11,7 +11,7 @@
 const BRAND = "Btechnics IOT";
 // Bovenaan, want BT gebruikt de versie in de adressen. Iconen en logo staan
 // 31 dagen in de cache (cache_headers van HA); een nieuwe versie geeft een nieuw adres.
-const BT_VERSION = "1.62.4";
+const BT_VERSION = "1.62.5";
 
 const BT = {
   logo: "/btechnics_branding/logo.svg?v=" + BT_VERSION,
@@ -589,6 +589,9 @@ const PART_CSS = {
   "ha-clock-date-format-picker": veldCss(".container", ".container:focus-within", ":host([invalid]) .container") + CHIPS_VLAK,
   "ha-entity-name-picker": veldCss(".field", ".field:focus-within", ":host([invalid]) .field") + CHIPS_VLAK,
   "ha-labels-picker": veldCss("ha-chip-set", "ha-chip-set:focus-within", ":host([invalid]) ha-chip-set") + CHIPS_VLAK,
+  // Keuzelijst op een dashboardtegel en in het venster van een toestel; uitgeschakeld blijft ze grijs
+  "ha-control-select-menu": veldCss(".select-anchor", ":host(:focus-within) .select-anchor,.select-anchor[aria-expanded=true]", ":host([invalid]) .select-anchor") +
+    ".select-anchor:not(.select-disabled){background:#fff!important}.select-anchor:not(.select-disabled):before{display:none!important}",
   "ha-selector-select": CHIPS_CSS,
   "ha-entity-type-picker": CHIPS_CSS,
   // Uur en minuten zijn twee velden: het dubbele punt ertussen heeft geen vlak en geen lijn
